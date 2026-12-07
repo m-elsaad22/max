@@ -1,0 +1,164 @@
+{
+  "generated_for": "max-art-ae.com",
+  "connection": {
+    "ok": true,
+    "url": "https://max-art-ae.com",
+    "wp_version": "7.1.5",
+    "php_version": "8.3.37",
+    "wpvibe_version": "1.25.0",
+    "wp_cli_available": true,
+    "user": "mahmoud",
+    "roles": [
+      "administrator"
+    ],
+    "app_password_name": "cursor"
+  },
+  "site": {
+    "name": "شركة ماكس آرت",
+    "description": null,
+    "language": null,
+    "active_theme": {
+      "name": "KAYAN Theme",
+      "stylesheet": "kayan-theme",
+      "template": "kayan-theme",
+      "version": "1.4.35",
+      "wpvibe_authored": false,
+      "uses_tailwind": false,
+      "templates_present": [
+        "index.php",
+        "functions.php",
+        "style.css"
+      ],
+      "templates_missing": [
+        "single.php",
+        "page.php",
+        "archive.php",
+        "404.php",
+        "search.php"
+      ]
+    },
+    "timezone": null
+  },
+  "counts": {
+    "posts": 357,
+    "pages": 7,
+    "services": 10,
+    "services_cpt": "services"
+  },
+  "post_types": [
+    "attachment",
+    "before_after",
+    "faqs",
+    "nav_menu_item",
+    "page",
+    "portfolio",
+    "post",
+    "pricing",
+    "reviews",
+    "rm_content_editor",
+    "services",
+    "wp_block",
+    "wp_font_face",
+    "wp_font_family",
+    "wp_global_styles",
+    "wp_navigation",
+    "wp_template",
+    "wp_template_part"
+  ],
+  "active_plugins": [
+    {
+      "name": "Advanced Editor Tools",
+      "status": "active",
+      "version": "5.10.1"
+    },
+    {
+      "name": "Burst Statistics - Privacy-Friendly Analytics for WordPress",
+      "status": "active",
+      "version": "3.7.6"
+    },
+    {
+      "name": "Classic Editor",
+      "status": "active",
+      "version": "1.7.0"
+    },
+    {
+      "name": "Classic Widgets",
+      "status": "active",
+      "version": "0.3"
+    },
+    {
+      "name": "Domain Mapping System",
+      "status": "active",
+      "version": "2.2.7"
+    },
+    {
+      "name": "Independent Analytics",
+      "status": "active",
+      "version": "2.17.0"
+    },
+    {
+      "name": "LiteSpeed Cache",
+      "status": "active",
+      "version": "7.9.4"
+    },
+    {
+      "name": "Multiple Pages Generator by Themeisle",
+      "status": "active",
+      "version": "4.2.7"
+    },
+    {
+      "name": "Polylang",
+      "status": "active",
+      "version": "3.9.2"
+    },
+    {
+      "name": "Rank Math SEO",
+      "status": "active",
+      "version": "1.0.283"
+    },
+    {
+      "name": "Rukn CSV Bulk Importer",
+      "status": "active",
+      "version": "2.0.0"
+    },
+    {
+      "name": "Social Chat Buttons",
+      "status": "active",
+      "version": "1.0.5"
+    },
+    {
+      "name": "Universal Article Generator — مولّد المقالات الشامل",
+      "status": "active",
+      "version": "4.0.0"
+    },
+    {
+      "name": "Vibe AI – MCP Server for WordPress, works with Claude, ChatGPT & other AI MCP agents",
+      "status": "active",
+      "version": "1.25.0"
+    },
+    {
+      "name": "WPCode Lite",
+      "status": "active",
+      "version": "2.4.3"
+    }
+  ],
+  "endpoints": {
+    "rest": "https://max-art-ae.com/wp-json/",
+    "wpvibe": "https://max-art-ae.com/wp-json/wpvibe/v1/",
+    "mcp": "https://max-art-ae.com/wp-json/mcp/mcp-adapter-default-server"
+  },
+  "raw_site_info_keys": [
+    "active_theme",
+    "connected_user",
+    "features",
+    "php_version",
+    "plugins",
+    "site_name",
+    "site_url",
+    "themes",
+    "wp_cli_available",
+    "wp_cli_version",
+    "wp_version",
+    "wpvibe_plugin_version"
+  ]
+}
