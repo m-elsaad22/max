@@ -1,0 +1,45 @@
+{
+  "remaining_noindex": [
+    {
+      "ID": "3625",
+      "post_title": "{{mpg_city}}'s Expert Plumbing Services",
+      "post_status": "draft",
+      "post_type": "page",
+      "meta_value": "a:2:{i:0;s:7:\"noindex\";i:1;s:6:\"follow\";}"
+    }
+  ],
+  "samples": [
+    {
+      "id": "2682",
+      "link": "https://max-art-ae.com/shrkh-kshf-tsrbat-almyah-fy-dby/",
+      "html_robots": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "html_canonical": "https://max-art-ae.com/shrkh-kshf-tsrbat-almyah-fy-dby/",
+      "db_robots": "[\n    \"index\",\n    \"follow\"\n]",
+      "db_canonical": ""
+    },
+    {
+      "id": "3262",
+      "link": "https://max-art-ae.com/%d9%83%d8%b4%d9%81-%d8%aa%d8%b3%d8%b1%d8%a8%d8%a7%d8%aa-%d8%a7%d9%84%d9%85%d9%8a%d8%a7%d9%87/",
+      "html_robots": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "html_canonical": "https://max-art-ae.com/%d9%83%d8%b4%d9%81-%d8%aa%d8%b3%d8%b1%d8%a8%d8%a7%d8%aa-%d8%a7%d9%84%d9%85%d9%8a%d8%a7%d9%87/",
+      "db_robots": "[\n    \"index\",\n    \"follow\"\n]",
+      "db_canonical": ""
+    },
+    {
+      "id": "3263",
+      "link": "https://max-art-ae.com/%d8%b9%d8%b2%d9%84-%d8%a7%d9%84%d8%a3%d8%b3%d8%b7%d8%ad/",
+      "html_robots": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "html_canonical": "https://max-art-ae.com/%d8%b9%d8%b2%d9%84-%d8%a7%d9%84%d8%a3%d8%b3%d8%b7%d8%ad/",
+      "db_robots": "[\n    \"index\",\n    \"follow\"\n]",
+      "db_canonical": ""
+    },
+    {
+      "id": "2798",
+      "link": "https://max-art-ae.com/shrkh-kshf-tsrbat-alghaz-fy-khwrfkan/",
+      "html_robots": "index, follow, max-snippet:-1, max-video-preview:-1, max-image-preview:large",
+      "html_canonical": "https://max-art-ae.com/shrkh-kshf-tsrbat-alghaz-fy-khwrfkan/",
+      "db_robots": "[\n    \"index\",\n    \"follow\"\n]",
+      "db_canonical": ""
+    }
+  ]
+}

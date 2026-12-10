@@ -1,0 +1,1149 @@
+[
+  {
+    "id": 2682,
+    "title": "شركة كشف تسربات المياه في دبي",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2682.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 68
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2682. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2682:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2682",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2683,
+    "title": "شركة كشف تسربات المياه في أبوظبي",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2683.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 56
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2683. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2683:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2683",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2685,
+    "title": "شركة كشف تسربات المياه في العين",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2685.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 53
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2685. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2685:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2685",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2686,
+    "title": "شركة كشف تسربات المياه في عجمان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2686.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 63
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2686. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2686:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2686",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2721,
+    "title": "شركة كشف تسربات المياه في المويهات",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2721.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 58
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2721. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2721:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2721",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2722,
+    "title": "شركة كشف تسربات المياه في الحميدية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2722.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 72
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2722. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2722:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2722",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2723,
+    "title": "شركة كشف تسربات المياه في الجرف",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2723.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 66
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2723. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2723:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2723",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2724,
+    "title": "شركة كشف تسربات المياه في النعيمية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2724.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 49
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2724. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2724:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2724",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2798,
+    "title": "شركة كشف تسربات الغاز في خورفكان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2798.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 67
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2798. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2798:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2798",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2808,
+    "title": "شركة كشف تسربات الغاز في الورقاء",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2808.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 56
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2808. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2808:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2808",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2809,
+    "title": "شركة كشف تسربات الغاز في القوز",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2809.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 50
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2809. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2809:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2809",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2821,
+    "title": "شركة كشف تسربات الغاز في المجاز",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2821.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 181
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2821. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2821:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2821",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2828,
+    "title": "شركة كشف تسربات الغاز في الروضة",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2828.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 73
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2828. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2828:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2828",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2830,
+    "title": "شركة كشف تسربات الغاز في الحميدية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2830.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 98
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2830. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2830:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2830",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/gas-leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2845,
+    "title": "شركة كشف تسربات التكييف في أبوظبي",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2845.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 68
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2845. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2845:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2845",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2848,
+    "title": "شركة كشف تسربات التكييف في عجمان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2848.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 156
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2848. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2848:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2848",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2852,
+    "title": "شركة كشف تسربات التكييف في خورفكان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2852.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 91
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2852. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2852:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2852",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2854,
+    "title": "شركة كشف تسربات التكييف في الذيد",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2854.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 87
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2854. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2854:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2854",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2856,
+    "title": "شركة كشف تسربات التكييف في ديرة",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2856.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 86
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2856. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2856:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2856",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2862,
+    "title": "شركة كشف تسربات التكييف في الورقاء",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2862.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 97
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2862. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2862:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2862",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2884,
+    "title": "شركة كشف تسربات التكييف في الحميدية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2884.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 69
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2884. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2884:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2884",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2886,
+    "title": "شركة كشف تسربات التكييف في النعيمية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2886.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 67
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2886. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2886:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2886",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/ac-maintenance/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2902,
+    "title": "شركة إصلاح تسرب المياه في عجمان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2902.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 57
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2902. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2902:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2902",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2906,
+    "title": "شركة إصلاح تسرب المياه في خورفكان",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2906.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 79
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2906. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2906:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2906",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2910,
+    "title": "شركة إصلاح تسرب المياه في ديرة",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2910.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 57
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2910. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2910:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2910",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2916,
+    "title": "شركة إصلاح تسرب المياه في الورقاء",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2916.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 51
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2916. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2916:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2916",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2917,
+    "title": "شركة إصلاح تسرب المياه في القوز",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2917.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 66
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2917. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2917:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2917",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2936,
+    "title": "شركة إصلاح تسرب المياه في الروضة",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2936.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 54
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2936. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2936:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2936",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 2938,
+    "title": "شركة إصلاح تسرب المياه في الحميدية",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #2938.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 55
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 2938. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:2938:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "2938",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 3262,
+    "title": "كشف تسربات المياه",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #3262.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 81
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 3262. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:3262:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "3262",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/leak-detection/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  },
+  {
+    "id": 3263,
+    "title": "عزل الأسطح",
+    "robots_http": 200,
+    "robots_resp": {
+      "command": "wp post meta update",
+      "tier": "write",
+      "exit_code": 0,
+      "stdout": "{\n    \"message\": \"Updated meta 'rank_math_robots' on post #3263.\"\n}",
+      "stderr": "",
+      "execution_time_ms": 109
+    },
+    "canon_http": 409,
+    "canon_resp": {
+      "code": "approval_required",
+      "message": "--force overrides the protected-meta guard and deletes every 'rank_math_canonical_url' row on post 3263. Post meta is not stored in revisions, so page-builder layouts and template settings cannot be restored afterwards.",
+      "data": {
+        "status": 409,
+        "operation": "post_meta_delete_force:3263:rank_math_canonical_url",
+        "dry_run": {
+          "command": "wp post meta delete --force",
+          "post_id": "3263",
+          "meta_key": "rank_math_canonical_url",
+          "note": "No value argument: every row stored under this meta key is deleted.",
+          "protected": true,
+          "warning": "This is a protected/internal meta key. Without --force the command would refuse; --force overrides that guard.",
+          "row_count": 1,
+          "value_preview": "https://max-art-ae.com/services/roof-insulation/"
+        },
+        "command": "wp post meta delete",
+        "cause": "approval_flow",
+        "retry_ok": true,
+        "user_is_admin": true
+      }
+    },
+    "ok": false
+  }
+]

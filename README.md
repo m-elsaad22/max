@@ -38,3 +38,11 @@ python3 scripts/wp_connect.py cli 'plugin list --status=active'
 - MCP: `https://max-art-ae.com/wp-json/mcp/mcp-adapter-default-server`
 
 القالب المصدري: [m-elsaad22/Kayan-Theme](https://github.com/m-elsaad22/Kayan-Theme).
+
+## إصلاح noindex
+
+تم فحص Rank Math وإعادة فهرسة المقالات المنشورة التي كانت `noindex` (مع إزالة canonical الخارجي). التقرير: [`site/NOINDEX_FIX.md`](site/NOINDEX_FIX.md). لإعادة التشغيل:
+
+```bash
+python3 scripts/fix_noindex_articles.py
+```
