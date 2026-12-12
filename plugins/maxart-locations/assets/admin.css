@@ -10,3 +10,10 @@
 .maxart-wrap .maxart-preview th,
 .maxart-wrap .maxart-preview td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; vertical-align: top; }
 .maxart-wrap .maxart-inline { margin: 12px 0; }
+.maxart-wrap .maxart-publish-ack {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #dba617;
+  background: #fcf9e8;
+}
+.maxart-wrap #maxart-generate-hint { margin-top: 8px; }

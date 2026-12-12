@@ -1,7 +1,10 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Stage 2 — Management screens + seed ZIP: DONE** (2026-12-12). Waiting for your backup confirmation and ZIP upload/test. **No live install by the agent. No pages generated.**
+**Stage 3 safety UI (0.2.1): DONE** — Generator autocomplete/off, preview-gate, confirm dialog, publish ack. **No page generation wired yet. No live install by agent.** Waiting for your approval before Stage 3 create.
+
+ZIP: `dist/maxart-locations-0.2.1.zip`
+
 
 ## Decisions locked
 - Product goal: manual generator plugin `maxart-locations` (no auto page creation).
