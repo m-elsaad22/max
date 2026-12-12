@@ -8,12 +8,12 @@ final class MaxArt_Locations_Undo {
 
 	public static function ajax_undo_batch(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => 'Forbidden' ), 403 );
+			wp_send_json_error( array( 'message' => 'غير مسموح' ), 403 );
 		}
 		check_ajax_referer( 'maxart_undo', 'nonce' );
 		$confirm = isset( $_POST['confirm'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['confirm'] ) ) : '';
 		if ( 'TRASH_GENERATED' !== $confirm ) {
-			wp_send_json_error( array( 'message' => 'Confirmation phrase mismatch.' ), 400 );
+			wp_send_json_error( array( 'message' => 'عبارة التأكيد غير مطابقة.' ), 400 );
 		}
 		$batch = isset( $_POST['batch_size'] ) ? absint( $_POST['batch_size'] ) : 20;
 		$batch = max( 1, min( 50, $batch ) );

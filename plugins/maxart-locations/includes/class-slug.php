@@ -45,13 +45,13 @@ final class MaxArt_Locations_Slug {
 	public static function validate( string $slug, string $context = 'location', int $ignore_term_id = 0, int $ignore_post_id = 0 ) {
 		$slug = self::normalize( $slug );
 		if ( '' === $slug ) {
-			return new WP_Error( 'maxart_slug_empty', 'Slug is required (English, lowercase, hyphenated).' );
+			return new WP_Error( 'maxart_slug_empty', 'الرابط المختصر مطلوب (حروف إنجليزية صغيرة وشرطات).' );
 		}
 		if ( ! preg_match( '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug ) ) {
-			return new WP_Error( 'maxart_slug_format', 'Slug must be English lowercase letters, numbers, and hyphens only.' );
+			return new WP_Error( 'maxart_slug_format', 'الرابط المختصر يجب أن يكون حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط.' );
 		}
 		if ( in_array( $slug, self::RESERVED, true ) ) {
-			return new WP_Error( 'maxart_slug_reserved', 'Slug is reserved by the site routing or existing pages.' );
+			return new WP_Error( 'maxart_slug_reserved', 'هذا الرابط المختصر محجوز لمسارات الموقع أو صفحات موجودة.' );
 		}
 
 		// Conflict with posts/pages (any type publicly using post_name).
@@ -75,7 +75,7 @@ final class MaxArt_Locations_Slug {
 			if ( 'country' === $context || (int) $post->post_parent === 0 ) {
 				return new WP_Error(
 					'maxart_slug_post',
-					sprintf( 'Slug already used by %s #%d (%s).', $post->post_type, $post->ID, $post->post_title )
+					sprintf( 'الرابط المختصر مستخدم مسبقاً في %s #%d (%s).', $post->post_type, $post->ID, $post->post_title )
 				);
 			}
 		}
@@ -83,7 +83,7 @@ final class MaxArt_Locations_Slug {
 		// Conflict inside our location taxonomy.
 		$term = get_term_by( 'slug', $slug, MaxArt_Locations_Taxonomy::TAXONOMY );
 		if ( $term instanceof WP_Term && (int) $term->term_id !== $ignore_term_id ) {
-			return new WP_Error( 'maxart_slug_term', 'Slug already used by another MAX ART location term.' );
+			return new WP_Error( 'maxart_slug_term', 'الرابط المختصر مستخدم مسبقاً لموقع آخر في ماكس آرت.' );
 		}
 
 		return true;

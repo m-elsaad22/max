@@ -76,7 +76,7 @@ final class MaxArt_Locations_Diagnostics {
 		if ( ! $countries ) {
 			return array(
 				'ok'      => false,
-				'message' => 'No countries seeded.',
+				'message' => 'لا توجد دول مُضافة بعد.',
 				'writes'  => 0,
 			);
 		}
@@ -114,7 +114,7 @@ final class MaxArt_Locations_Diagnostics {
 				'blocked'   => count( $plan['blocked'] ),
 				'conflicts' => count( $plan['conflicts'] ),
 			),
-			'message'           => 'Dry run built a plan only. No pages created.',
+			'message'           => 'التجربة الجافة بنت خطة فقط. لم تُنشأ أي صفحات.',
 		);
 	}
 }

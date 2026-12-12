@@ -31,7 +31,7 @@ final class MaxArt_Locations_Services_Meta {
 	public static function add_meta_box(): void {
 		add_meta_box(
 			'maxart_locations_service',
-			'MAX ART — bilingual fields',
+			'ماكس آرت — حقول ثنائية اللغة',
 			array( __CLASS__, 'render_meta_box' ),
 			'services',
 			'normal',
@@ -43,14 +43,17 @@ final class MaxArt_Locations_Services_Meta {
 		wp_nonce_field( 'maxart_service_meta_save', 'maxart_service_meta_nonce' );
 		$name_en = self::get( $post->ID, self::META_NAME_EN );
 		$status  = self::get( $post->ID, self::META_STATUS, 'active' );
-		echo '<p><label for="maxart_name_en"><strong>English name</strong> (required before English page generation)</label><br />';
+		echo '<div dir="rtl" class="maxart-service-meta">';
+		echo '<p class="description">هذه الحقول تُستخدم في صفحات المواقع المولَّدة. الاسم الإنجليزي إلزامي قبل توليد أي صفحة إنجليزية لهذه الخدمة.</p>';
+		echo '<p><label for="maxart_name_en"><strong>الاسم بالإنجليزية</strong></label><br />';
 		printf(
 			'<input type="text" class="widefat" id="maxart_name_en" name="maxart_name_en" value="%s" /></p>',
 			esc_attr( $name_en )
 		);
-		echo '<p><label for="maxart_service_status"><strong>MAX ART status</strong></label><br />';
+		echo '<p class="description">مثال: Gypsum Board Ceiling. بدون هذا الحقل تُحظر النسخة الإنجليزية تلقائياً.</p>';
+		echo '<p><label for="maxart_service_status"><strong>حالة الخدمة في ماكس آرت</strong></label><br />';
 		echo '<select id="maxart_service_status" name="maxart_service_status">';
-		foreach ( array( 'active' => 'Active', 'inactive' => 'Inactive' ) as $value => $label ) {
+		foreach ( array( 'active' => 'نشط', 'inactive' => 'غير نشط' ) as $value => $label ) {
 			printf(
 				'<option value="%s"%s>%s</option>',
 				esc_attr( $value ),
@@ -61,29 +64,31 @@ final class MaxArt_Locations_Services_Meta {
 		echo '</select></p>';
 
 		$labels = array(
-			'explanation_ar' => 'Explanation (AR)',
-			'explanation_en' => 'Explanation (EN)',
-			'problems_ar'    => 'Problems (AR)',
-			'problems_en'    => 'Problems (EN)',
-			'process_ar'     => 'Process (AR)',
-			'process_en'     => 'Process (EN)',
-			'benefits_ar'    => 'Benefits (AR)',
-			'benefits_en'    => 'Benefits (EN)',
-			'faqs_ar'        => 'FAQs (AR)',
-			'faqs_en'        => 'FAQs (EN)',
+			'explanation_ar' => array( 'شرح الخدمة (عربي)', 'فقرة توضح طبيعة الخدمة للزائر العربي.' ),
+			'explanation_en' => array( 'شرح الخدمة (إنجليزي)', 'فقرة توضح طبيعة الخدمة للزائر الإنجليزي.' ),
+			'problems_ar'    => array( 'المشكلات التي نحلّها (عربي)', 'ما المشاكل التي تعالجها الخدمة؟' ),
+			'problems_en'    => array( 'المشكلات التي نحلّها (إنجليزي)', 'What problems does this service solve?' ),
+			'process_ar'     => array( 'خطوات العمل (عربي)', 'كيف تتم الخدمة خطوة بخطوة؟' ),
+			'process_en'     => array( 'خطوات العمل (إنجليزي)', 'How the service is delivered step by step.' ),
+			'benefits_ar'    => array( 'الفوائد (عربي)', 'مزايا اختيار ماكس آرت لهذه الخدمة.' ),
+			'benefits_en'    => array( 'الفوائد (إنجليزي)', 'Benefits of choosing MAX ART for this service.' ),
+			'faqs_ar'        => array( 'أسئلة شائعة (عربي)', 'سؤال وجواب مختصر يظهر في صفحة الخدمة.' ),
+			'faqs_en'        => array( 'أسئلة شائعة (إنجليزي)', 'Short FAQ block for the English page.' ),
 		);
-		foreach ( $labels as $key => $label ) {
+		foreach ( $labels as $key => $meta ) {
 			$value = self::get( $post->ID, 'maxart_' . $key );
 			printf(
-				'<p><label for="maxart_%1$s"><strong>%2$s</strong></label><br /><textarea class="widefat" rows="4" id="maxart_%1$s" name="maxart_%1$s">%3$s</textarea></p>',
+				'<p><label for="maxart_%1$s"><strong>%2$s</strong></label><br /><textarea class="widefat" rows="4" id="maxart_%1$s" name="maxart_%1$s">%3$s</textarea><br /><span class="description">%4$s</span></p>',
 				esc_attr( $key ),
-				esc_html( $label ),
-				esc_textarea( $value )
+				esc_html( $meta[0] ),
+				esc_textarea( $value ),
+				esc_html( $meta[1] )
 			);
 		}
 		if ( '' === trim( $name_en ) ) {
-			echo '<p style="color:#b32d2e;"><strong>English generation blocked:</strong> add an English name first.</p>';
+			echo '<p style="color:#b32d2e;"><strong>توليد الإنجليزية محظور:</strong> أضف الاسم الإنجليزي أولاً.</p>';
 		}
+		echo '</div>';
 	}
 
 	public static function save( int $post_id, WP_Post $post ): void {

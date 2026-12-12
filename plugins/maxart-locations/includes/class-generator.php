@@ -32,7 +32,7 @@ final class MaxArt_Locations_Generator {
 					'conflicts'       => count( $plan['conflicts'] ),
 					'missing_parents' => count( $plan['missing_parents'] ),
 				),
-				'message'           => 'Preview only. No pages created.',
+				'message'           => 'معاينة فقط. لم تُنشأ أي صفحات.',
 			)
 		);
 	}
@@ -48,7 +48,7 @@ final class MaxArt_Locations_Generator {
 		if ( 'publish' === $status ) {
 			$ack = isset( $_POST['publish_ack'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['publish_ack'] ) ) : '';
 			if ( '1' !== $ack ) {
-				wp_send_json_error( array( 'message' => 'Published acknowledgement required.' ), 400 );
+				wp_send_json_error( array( 'message' => 'يلزم تأكيد أنك تفهم أن الصفحات ستظهر للزوار.' ), 400 );
 			}
 		}
 
@@ -148,7 +148,7 @@ final class MaxArt_Locations_Generator {
 									'lang'     => $lang,
 									'url'      => $item['url_parent_country'],
 									'identity' => $parent_identity,
-									'reason'   => 'City page needs country parent. Will create parent only if confirmed.',
+									'reason'   => 'صفحة المدينة تحتاج صفحة الدولة الأب. ستُنشأ الأب فقط إذا أكّدت الخيار.',
 								);
 							}
 						}
@@ -166,7 +166,7 @@ final class MaxArt_Locations_Generator {
 									'lang'     => 'en',
 									'url'      => self::public_url( 'en', $country->slug, $city->slug, $service->post_name ),
 									'identity' => self::identity( 'service', 'en', (int) $country->term_id, (int) $city->term_id, (int) $service->ID ),
-									'reason'   => 'Service missing English name: ' . $service->post_title,
+									'reason'   => 'الخدمة بلا اسم إنجليزي: ' . $service->post_title,
 								);
 								continue;
 							}
@@ -179,7 +179,7 @@ final class MaxArt_Locations_Generator {
 									'lang'     => $lang,
 									'url'      => self::public_url( $lang, $country->slug, $city->slug, '' ),
 									'identity' => $city_identity,
-									'reason'   => 'Service page needs city parent. Will create parent only if confirmed.',
+									'reason'   => 'صفحة الخدمة تحتاج صفحة المدينة الأب. ستُنشأ الأب فقط إذا أكّدت الخيار.',
 								);
 							}
 							if ( ! self::find_by_identity( $country_identity ) && empty( $queued[ $country_identity ] ) && ! in_array( 'country', $types, true ) && ! in_array( 'city', $types, true ) ) {
@@ -188,7 +188,7 @@ final class MaxArt_Locations_Generator {
 									'lang'     => $lang,
 									'url'      => self::public_url( $lang, $country->slug, '', '' ),
 									'identity' => $country_identity,
-									'reason'   => 'Service page needs country ancestor. Will create parent only if confirmed.',
+									'reason'   => 'صفحة الخدمة تحتاج صفحة الدولة الجد. ستُنشأ الأب فقط إذا أكّدت الخيار.',
 								);
 							}
 							self::push_item( $create, $skip, $blocked, $conflicts, $queued, 'service', $lang, $country, $city, $service );
@@ -233,7 +233,7 @@ final class MaxArt_Locations_Generator {
 			$skip[] = array_merge(
 				$item,
 				array(
-					'reason'  => 'Already generated as page #' . $existing,
+					'reason'  => 'موجودة مسبقاً كصفحة رقم #' . $existing,
 					'page_id' => $existing,
 				)
 			);
@@ -351,7 +351,7 @@ final class MaxArt_Locations_Generator {
 				'status'   => 'skipped',
 				'identity' => $identity,
 				'page_id'  => $existing,
-				'reason'   => 'Already exists',
+				'reason'   => 'موجودة مسبقاً',
 				'edit'     => get_edit_post_link( $existing, 'raw' ) ?: '',
 				'view'     => get_permalink( $existing ) ?: '',
 			);
@@ -359,18 +359,18 @@ final class MaxArt_Locations_Generator {
 
 		$country = get_term( $country_id, MaxArt_Locations_Taxonomy::TAXONOMY );
 		if ( ! $country instanceof WP_Term ) {
-			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'Country not found' );
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الدولة غير موجودة' );
 		}
 		$city = $city_id ? get_term( $city_id, MaxArt_Locations_Taxonomy::TAXONOMY ) : null;
 		$service = $service_id ? get_post( $service_id ) : null;
 		if ( in_array( $type, array( 'city', 'service' ), true ) && ! $city instanceof WP_Term ) {
-			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'City not found' );
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'المدينة غير موجودة' );
 		}
 		if ( 'service' === $type && ( ! $service || 'services' !== $service->post_type ) ) {
-			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'Service not found' );
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الخدمة غير موجودة' );
 		}
 		if ( 'en' === $lang && 'service' === $type && $service && ! MaxArt_Locations_En_Gate::service_allows_english( (int) $service->ID ) ) {
-			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'English name required' );
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الاسم الإنجليزي مطلوب' );
 		}
 
 		$parent_id = 0;
@@ -395,7 +395,7 @@ final class MaxArt_Locations_Generator {
 			if ( 'city' === $type ) {
 				$parent_id = $country_page ?: 0;
 				if ( ! $parent_id ) {
-					return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'Missing country parent page' );
+					return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة الدولة الأب ناقصة' );
 				}
 			}
 		}
@@ -419,7 +419,7 @@ final class MaxArt_Locations_Generator {
 			}
 			$parent_id = $city_page ?: 0;
 			if ( ! $parent_id ) {
-				return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'Missing city parent page' );
+				return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة المدينة الأب ناقصة' );
 			}
 		}
 
@@ -519,7 +519,7 @@ final class MaxArt_Locations_Generator {
 
 	private static function require_cap(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => 'Forbidden' ), 403 );
+			wp_send_json_error( array( 'message' => 'غير مسموح' ), 403 );
 		}
 	}
 }

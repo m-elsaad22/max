@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Plugin 1.0.1** — mobile-friendly front CSS for generated pages. ZIP: `dist/maxart-locations-1.0.1.zip`. Agent did **not** Generate on the live site.
+**Plugin 1.0.2** — Arabic admin UI with section help. ZIP: `dist/maxart-locations-1.0.2.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.
