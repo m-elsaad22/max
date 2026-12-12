@@ -1,7 +1,8 @@
 .maxart-wrap .maxart-ok { color: #007017; font-weight: 600; }
 .maxart-wrap .maxart-bad { color: #b32d2e; font-weight: 600; }
 .maxart-wrap .maxart-danger { color: #b32d2e; }
-.maxart-wrap .maxart-form { max-width: 880px; background: #fff; padding: 16px 20px; border: 1px solid #c3c4c7; margin: 16px 0; }
+.maxart-wrap .button-danger { background: #b32d2e; border-color: #8a2424; color: #fff; }
+.maxart-wrap .maxart-form { max-width: 960px; background: #fff; padding: 16px 20px; border: 1px solid #c3c4c7; margin: 16px 0; }
 .maxart-wrap .maxart-tree fieldset { border: 1px solid #dcdcde; margin: 0 0 12px; padding: 10px 12px; }
 .maxart-wrap .maxart-city,
 .maxart-wrap .maxart-service { display: inline-block; margin: 4px 10px 4px 0; }
@@ -17,3 +18,23 @@
   background: #fcf9e8;
 }
 .maxart-wrap #maxart-generate-hint { margin-top: 8px; }
+.maxart-wrap .maxart-progress { margin: 16px 0; }
+.maxart-wrap .maxart-progress-bar {
+  height: 12px;
+  background: #dcdcde;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.maxart-wrap .maxart-progress-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #2271b1;
+}
+.maxart-wrap .maxart-diag {
+  background: #1d2327;
+  color: #f0f0f1;
+  padding: 16px;
+  overflow: auto;
+  max-height: 70vh;
+}

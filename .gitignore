@@ -1,7 +1,8 @@
+.DS_Store
 .env
 .env.local
+.local-wp/
 *.pyc
 __pycache__/
-.DS_Store
 .venv/
 venv/

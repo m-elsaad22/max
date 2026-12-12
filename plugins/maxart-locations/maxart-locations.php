@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: MAX ART Locations
- * Description: Manual country/city/service page manager for max-art-ae.com. Generator safety UI for Stage 3; pages are never auto-created.
- * Version: 0.2.1
+ * Description: Manual country/city/service page generator for max-art-ae.com with templates, SEO, diagnostics, and undo.
+ * Version: 1.0.1
  * Author: MAX ART
  * Text Domain: maxart-locations
  * Requires at least: 6.0
@@ -11,26 +11,24 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MAXART_LOCATIONS_VERSION', '0.2.1' );
+define( 'MAXART_LOCATIONS_VERSION', '1.0.1' );
 define( 'MAXART_LOCATIONS_FILE', __FILE__ );
 define( 'MAXART_LOCATIONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAXART_LOCATIONS_URL', plugin_dir_url( __FILE__ ) );
 
-/**
- * kayan-i18n /en/ bridge is DISABLED until you approve the hook code.
- * Set to true only after reviewing docs/KAYAN_I18N_BRIDGE.md and confirming backup.
- */
-if ( ! defined( 'MAXART_LOCATIONS_ENABLE_EN_REWRITE_FIX' ) ) {
-	define( 'MAXART_LOCATIONS_ENABLE_EN_REWRITE_FIX', false );
-}
-
 require_once MAXART_LOCATIONS_DIR . 'includes/class-taxonomy.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-slug.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-seed.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-settings.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-services-meta.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-en-gate.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-shortcodes.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-content.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-generator.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-seo.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-kayan-i18n-bridge.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-diagnostics.php';
+require_once MAXART_LOCATIONS_DIR . 'includes/class-undo.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-admin.php';
 require_once MAXART_LOCATIONS_DIR . 'includes/class-plugin.php';
 
