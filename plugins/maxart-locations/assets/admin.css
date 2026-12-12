@@ -1,0 +1,12 @@
+.maxart-wrap .maxart-ok { color: #007017; font-weight: 600; }
+.maxart-wrap .maxart-bad { color: #b32d2e; font-weight: 600; }
+.maxart-wrap .maxart-danger { color: #b32d2e; }
+.maxart-wrap .maxart-form { max-width: 880px; background: #fff; padding: 16px 20px; border: 1px solid #c3c4c7; margin: 16px 0; }
+.maxart-wrap .maxart-tree fieldset { border: 1px solid #dcdcde; margin: 0 0 12px; padding: 10px 12px; }
+.maxart-wrap .maxart-city,
+.maxart-wrap .maxart-service { display: inline-block; margin: 4px 10px 4px 0; }
+.maxart-wrap .maxart-preview { margin-top: 20px; background: #fff; border: 1px solid #c3c4c7; padding: 16px; }
+.maxart-wrap .maxart-preview table { width: 100%; border-collapse: collapse; }
+.maxart-wrap .maxart-preview th,
+.maxart-wrap .maxart-preview td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; vertical-align: top; }
+.maxart-wrap .maxart-inline { margin: 12px 0; }

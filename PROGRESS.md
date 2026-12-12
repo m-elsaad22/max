@@ -1,33 +1,44 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Stage 1 — Read-only audit: DONE** (2026-12-10). Waiting for your approval before Stage 2.
+**Stage 2 — Management screens + seed ZIP: DONE** (2026-12-12). Waiting for your backup confirmation and ZIP upload/test. **No live install by the agent. No pages generated.**
 
 ## Decisions locked
 - Product goal: manual generator plugin `maxart-locations` (no auto page creation).
 - Do not edit WordPress core or the KAYAN theme.
-- No live writes until you approve the plan and confirm a full backup.
-- Prefer delivering a plugin ZIP for install unless you explicitly approve a live write.
+- Install via ZIP you upload.
+- No custom tables: hierarchical taxonomy `maxart_location` (justified in code + Stage 2 report). Do not modify KAYAN `cities`.
+- kayan-i18n `/en/` bridge ships **disabled**; hooks documented for your review before any enable.
+- Block English generation when a service has no English name.
+- Dibba: not seeded.
+- **Agent never generates pages on live** (not even drafts). Only you click Generate in a later build.
+- Stage 6 replaced with: PHP lint/standards/security review; read-only Preview with page-count delta 0; Generate only on staging you provide; manual checklist; report ran vs not-ran tests.
 
-## Decisions pending (need your answer)
-1. Which **Dibba** to seed for UAE: Dibba Al-Fujairah, Dibba Al-Hisn, and/or Dibba Al-Bayah?
-2. Approve Stage 1 plan/data model below?
-3. Confirm full backup of files + database before any Stage 2+ live install?
-4. Preferred install path for Stage 2+: **ZIP upload** (recommended) or live WPVibe `plugin install` / `file/write` after approval?
+## Decisions pending
+1. Confirm you have taken a full backup (files + DB).
+2. After upload: confirm seed counts and that Preview is read-only on your admin.
+3. Approve/reject enabling `MAXART_LOCATIONS_ENABLE_EN_REWRITE_FIX` later (not now).
 
-## Files this stage
-- `PROGRESS.md` (this file)
+## Files
+- `plugins/maxart-locations/` — plugin source
+- `dist/maxart-locations-0.2.0.zip` — upload this
+- `plugins/maxart-locations/docs/KAYAN_I18N_BRIDGE.md` — review before enabling bridge
 - `site/maxart-locations/STAGE1_AUDIT.md`
+- `site/maxart-locations/STAGE2_REPORT.md`
+- `site/maxart-locations/en-baseline-before-stage2.json`
+- `site/maxart-locations/php-lint-stage2.txt`
+- `site/maxart-locations/SECURITY_REVIEW_STAGE2.md`
 
-## What was tested (read-only)
-- WP Application Password auth as `mahmoud` (administrator) via REST + WPVibe.
-- Listed post types, taxonomies, plugins, rewrite rules, Polylang settings.
-- Read theme files: `syntax.php` (ThemeStatic), `kayan-cpt`, `kayan-i18n`, `post_call` shortcode, `@page` / `@single/services`.
-- Probed live URLs: `/en/`, `/services/`, `/services/leak-detection/`, `/city/dubai/`, `/uae/`, `/dubai/`, etc.
-- Confirmed shortcode registration: `[post_call]` only (no `[post-call]`).
+## What was tested
+- PHP `php -l` on all plugin files: pass.
+- PHPCS WordPress standard: not available in environment.
+- Security review checklist: documented.
+- `/en/` baseline captured (read-only).
+- Live install / seed / Preview AJAX on production: **not run** (ZIP delivery + waiting backup).
+- Page generation: **not run** (forbidden).
 
-## Next step (Stage 2 — only after approval)
-Build admin screens for Services / Countries / Cities / Generator / Generated Pages / Settings inside plugin `maxart-locations` (ZIP first). No pages generated yet.
+## Next step
+After you backup + install the ZIP and confirm, Stage 3 can add the Generate path **for you to click** (still never auto, and agent still must not create live pages).
 
 ## Do not start yet
-Stages 3–6.
+Stages 3–5 implementation on live; enabling kayan-i18n bridge; any Generate on production by the agent.
