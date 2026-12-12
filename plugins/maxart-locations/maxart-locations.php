@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: MAX ART Locations
- * Description: Manual country/city/service page manager for max-art-ae.com. Stage 2: admin screens and seed data only — no pages are created automatically.
- * Version: 0.2.0
+ * Description: Manual country/city/service page manager for max-art-ae.com. Generator safety UI for Stage 3; pages are never auto-created.
+ * Version: 0.2.1
  * Author: MAX ART
  * Text Domain: maxart-locations
  * Requires at least: 6.0
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MAXART_LOCATIONS_VERSION', '0.2.0' );
+define( 'MAXART_LOCATIONS_VERSION', '0.2.1' );
 define( 'MAXART_LOCATIONS_FILE', __FILE__ );
 define( 'MAXART_LOCATIONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAXART_LOCATIONS_URL', plugin_dir_url( __FILE__ ) );

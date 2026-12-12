@@ -44,8 +44,14 @@ final class MaxArt_Locations_Admin {
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 				'nonce'   => wp_create_nonce( 'maxart_preview' ),
 				'i18n'    => array(
-					'previewOnly' => 'Preview is read-only. No pages will be created.',
-					'createLocked'=> 'Create is locked on this build. Only you can generate later from an approved Stage 3 build.',
+					'previewOnly'       => 'Preview is read-only. No pages will be created by Preview.',
+					'previewRequired'   => 'Run Preview for the exact current selection before Generate.',
+					'selectionChanged'  => 'Selection changed. Run Preview again before Generate.',
+					'publishAckRequired'=> 'Check “I understand these pages will go live” before generating Published pages.',
+					'confirmTitle'      => 'Confirm Generate',
+					'confirmProceed'    => 'Generate pages now?',
+					'nothingToCreate'   => 'Preview reports 0 pages to create. Nothing to generate.',
+					'generateNotWired'  => 'Safety checks passed. Page creation runs only when you start Generate in an approved Stage 3 build — this build still does not write pages.',
 				),
 			)
 		);
@@ -271,9 +277,9 @@ final class MaxArt_Locations_Admin {
 			)
 		);
 		echo '<div class="wrap maxart-wrap"><h1>Generator</h1>';
-		echo '<div class="notice notice-warning"><p><strong>Read-only Preview only in this Stage 2 build.</strong> The Create/Generate action is locked. No pages are created by the agent or by this screen until a later approved Stage 3 build that you run yourself.</p></div>';
+		echo '<div class="notice notice-info"><p><strong>Safety rules:</strong> Preview is required for the exact selection before Generate unlocks. Published requires an extra live-pages acknowledgement. Generate always asks for confirmation with a fresh status read. The agent never generates pages for you.</p></div>';
 
-		echo '<form id="maxart-generator-form" class="maxart-form">';
+		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="" autocomplete="off">';
 		wp_nonce_field( 'maxart_preview', 'maxart_preview_nonce' );
 		echo '<h2>Countries &amp; cities</h2><div class="maxart-tree">';
 		foreach ( $countries as $country ) {
@@ -324,15 +330,20 @@ final class MaxArt_Locations_Admin {
 		echo '<label><input type="checkbox" name="types[]" value="city" checked /> City homepage</label> ';
 		echo '<label><input type="checkbox" name="types[]" value="service" checked /> Service-in-city</label>';
 
-		echo '<h2>Status (for a future Generate you run)</h2>';
+		echo '<h2>Status</h2>';
 		echo '<label><input type="radio" name="status" value="draft" checked /> Draft (default)</label> ';
 		echo '<label><input type="radio" name="status" value="publish" /> Published</label>';
+		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack" hidden>';
+		echo '<label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> ';
+		echo 'I understand these pages will go live</label></p>';
 
 		echo '<p class="submit">';
 		echo '<button type="button" class="button button-primary" id="maxart-run-preview">Preview (read-only)</button> ';
-		echo '<button type="button" class="button" id="maxart-run-generate" disabled title="Locked">Generate (locked)</button>';
-		echo '</p></form>';
-		echo '<div id="maxart-preview-out" class="maxart-preview"></div></div>';
+		echo '<button type="button" class="button button-secondary" id="maxart-run-generate" disabled title="Run Preview first">Generate</button>';
+		echo '</p>';
+		echo '<p id="maxart-generate-hint" class="description">Generate stays disabled until Preview succeeds for the exact current selection.</p>';
+		echo '</form>';
+		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
 	}
 
 	public static function render_generated(): void {
