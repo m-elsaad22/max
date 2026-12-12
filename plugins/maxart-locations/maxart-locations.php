@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAX ART Locations
  * Description: Manual country/city/service page generator for max-art-ae.com with templates, SEO, diagnostics, and undo.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: MAX ART
  * Text Domain: maxart-locations
  * Requires at least: 6.0
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MAXART_LOCATIONS_VERSION', '1.0.0' );
+define( 'MAXART_LOCATIONS_VERSION', '1.0.1' );
 define( 'MAXART_LOCATIONS_FILE', __FILE__ );
 define( 'MAXART_LOCATIONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAXART_LOCATIONS_URL', plugin_dir_url( __FILE__ ) );

@@ -3,8 +3,44 @@ defined( 'ABSPATH' ) || exit;
 
 final class MaxArt_Locations_Content {
 	public static function init(): void {
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_front_assets' ) );
 		add_filter( 'the_content', array( __CLASS__, 'ensure_contact_shortcode' ), 12 );
+		add_filter( 'the_content', array( __CLASS__, 'wrap_generated_content' ), 20 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+	}
+
+	public static function enqueue_front_assets(): void {
+		if ( ! self::is_generated_page_view() ) {
+			return;
+		}
+		wp_enqueue_style(
+			'maxart-locations-front',
+			MAXART_LOCATIONS_URL . 'assets/front.css',
+			array(),
+			MAXART_LOCATIONS_VERSION
+		);
+	}
+
+	public static function is_generated_page_view(): bool {
+		if ( ! is_singular( 'page' ) ) {
+			return false;
+		}
+		$id = get_queried_object_id();
+		return $id > 0 && '1' === (string) get_post_meta( $id, '_maxart_generated', true );
+	}
+
+	public static function wrap_generated_content( string $content ): string {
+		if ( ! is_singular( 'page' ) || ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+		$id = get_the_ID();
+		if ( ! $id || '1' !== (string) get_post_meta( $id, '_maxart_generated', true ) ) {
+			return $content;
+		}
+		if ( false !== strpos( $content, 'class="maxart-page"' ) ) {
+			return $content;
+		}
+		return '<div class="maxart-page">' . $content . '</div>';
 	}
 
 	/** @param list<string> $classes */

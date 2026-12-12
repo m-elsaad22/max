@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Stages 3–6 complete in plugin 1.0.0** (2026-12-12). Final ZIP ready for one-time upload by you. Agent did **not** Generate on the live site.
+**Plugin 1.0.1** — mobile-friendly front CSS for generated pages. ZIP: `dist/maxart-locations-1.0.1.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.
