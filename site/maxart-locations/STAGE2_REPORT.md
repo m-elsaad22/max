@@ -42,12 +42,13 @@ Per your instruction, final verification will be:
 
 | Test | Result |
 |---|---|
-| PHP `php -l` on all plugin PHP files | See lint log |
+| PHP `php -l` on all plugin PHP files | **Pass** (`php-lint-stage2.txt`, LINT_FAIL=0) |
 | Read-only `/en/` baseline capture | Pass — JSON saved |
+| Security checklist | Documented in `SECURITY_REVIEW_STAGE2.md` |
 | Live page generation | **Not run** (forbidden) |
 | Live plugin install / seed on production | **Not run** (ZIP only; waiting backup confirm) |
 | Preview AJAX against live DB | **Not run** (plugin not installed on live) |
-| PHPCS WordPress standards | Run if available; otherwise noted |
+| PHPCS WordPress standards | **Not run** — `phpcs` not installed in environment |
 
 ## Manual checklist (after you backup + upload ZIP)
 
