@@ -1,0 +1,11 @@
+No syntax errors detected in plugins/maxart-locations/includes/class-admin.php
+No syntax errors detected in plugins/maxart-locations/includes/class-en-gate.php
+No syntax errors detected in plugins/maxart-locations/includes/class-kayan-i18n-bridge.php
+No syntax errors detected in plugins/maxart-locations/includes/class-plugin.php
+No syntax errors detected in plugins/maxart-locations/includes/class-seed.php
+No syntax errors detected in plugins/maxart-locations/includes/class-services-meta.php
+No syntax errors detected in plugins/maxart-locations/includes/class-shortcodes.php
+No syntax errors detected in plugins/maxart-locations/includes/class-slug.php
+No syntax errors detected in plugins/maxart-locations/includes/class-taxonomy.php
+No syntax errors detected in plugins/maxart-locations/maxart-locations.php
+LINT_FAIL=0
