@@ -2,9 +2,14 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.0.3 ==
+* Admin screens are mobile-friendly (tables become cards, large tap targets, full-width fields)
+* Services split into Company (title gets the word "شركة") and Person/Craftsman (no prefix); auto-detect + per-service override
+* Separate content template for craftsman services; settings for prefix/suffix and keyword list
 
 == 1.0.2 ==
 * Full Arabic admin UI with section explanations for every screen

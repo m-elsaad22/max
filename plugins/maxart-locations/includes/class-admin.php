@@ -10,6 +10,7 @@ final class MaxArt_Locations_Admin {
 		add_action( 'admin_post_maxart_save_city', array( __CLASS__, 'handle_save_city' ) );
 		add_action( 'admin_post_maxart_delete_city', array( __CLASS__, 'handle_delete_city' ) );
 		add_action( 'admin_post_maxart_save_settings', array( __CLASS__, 'handle_save_settings' ) );
+		add_action( 'admin_post_maxart_save_service_kinds', array( __CLASS__, 'handle_save_service_kinds' ) );
 		add_action( 'admin_post_maxart_generated_action', array( __CLASS__, 'handle_generated_action' ) );
 	}
 
@@ -123,26 +124,64 @@ final class MaxArt_Locations_Admin {
 	public static function render_services(): void {
 		self::require_cap();
 		$services = get_posts( array( 'post_type' => 'services', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) );
+		$company = 0;
+		$person  = 0;
+		foreach ( $services as $service ) {
+			'person' === MaxArt_Locations_Services_Meta::kind( (int) $service->ID ) ? $person++ : $company++;
+		}
 		echo '<div class="wrap maxart-wrap" dir="rtl"><h1>الخدمات</h1>';
+		self::notice_from_query();
 		self::section_help(
 			'ما هذا القسم؟',
-			'يعرض خدمات قالب كيان الحالية (نوع المحتوى services). لا ننشئ نظام خدمات منفصل. لإضافة اسم إنجليزي ومحتوى ثنائي اللغة افتح «تعديل» على الخدمة. بدون اسم إنجليزي لن يُسمح بتوليد صفحات إنجليزية لهذه الخدمة.'
+			'يعرض خدمات قالب كيان الحالية. صنّف كل خدمة: «شركة» فيُضاف قبل اسمها كلمة شركة في عنوان الصفحة (مثل: شركة تنظيف)، أو «شخص / حرفي» فيبقى الاسم كما هو (مثل: نجار، سباك). الاسم الإنجليزي مطلوب قبل توليد الصفحات الإنجليزية.'
 		);
-		echo '<table class="widefat striped"><thead><tr><th>المعرّف</th><th>العنوان العربي</th><th>الرابط المختصر</th><th>الاسم الإنجليزي</th><th>جاهزة للإنجليزية؟</th><th>الحالة</th><th></th></tr></thead><tbody>';
+		printf( '<p class="maxart-summary"><span class="maxart-chip maxart-chip-company">شركات: %d</span> <span class="maxart-chip maxart-chip-person">أشخاص / حرفيون: %d</span></p>', (int) $company, (int) $person );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off">';
+		wp_nonce_field( 'maxart_save_service_kinds' );
+		echo '<input type="hidden" name="action" value="maxart_save_service_kinds" />';
+		echo '<p class="maxart-bulk"><button type="button" class="button" data-maxart-kind-all="company">تعيين الكل: شركة</button> <button type="button" class="button" data-maxart-kind-all="person">تعيين الكل: شخص / حرفي</button> <button type="button" class="button" data-maxart-kind-all="auto">تعيين الكل: تلقائي</button></p>';
+		echo '<div class="maxart-table-scroll"><table class="widefat striped maxart-cards"><thead><tr><th>العنوان العربي</th><th>التصنيف</th><th>الاسم الظاهر في الصفحة (AR)</th><th>الاسم الإنجليزي</th><th>جاهزة للإنجليزية؟</th><th>الحالة</th><th></th></tr></thead><tbody>';
 		foreach ( $services as $service ) {
-			$en = MaxArt_Locations_Services_Meta::english_name( (int) $service->ID );
+			$id      = (int) $service->ID;
+			$en      = MaxArt_Locations_Services_Meta::english_name( $id );
+			$setting = MaxArt_Locations_Services_Meta::kind_setting( $id );
+			$select  = '<select name="kinds[' . $id . ']" class="maxart-kind-select">';
+			foreach ( MaxArt_Locations_Services_Meta::kind_options() as $value => $label ) {
+				$select .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $value ), selected( $setting, $value, false ), esc_html( $label ) );
+			}
+			$select .= '</select>';
 			printf(
-				'<tr><td>%d</td><td>%s</td><td><code>%s</code></td><td>%s</td><td>%s</td><td>%s</td><td><a class="button" href="%s">تعديل</a></td></tr>',
-				(int) $service->ID,
+				'<tr><td data-label="العنوان"><strong>%s</strong><br /><code>%s</code></td><td data-label="التصنيف">%s</td><td data-label="الاسم الظاهر">%s</td><td data-label="الإنجليزي">%s</td><td data-label="إنجليزي جاهزة؟">%s</td><td data-label="الحالة">%s</td><td><a class="button" href="%s">تعديل</a></td></tr>',
 				esc_html( $service->post_title ),
 				esc_html( $service->post_name ),
-				esc_html( $en !== '' ? $en : '—' ),
-				$en !== '' ? '<span class="maxart-ok">نعم</span>' : '<span class="maxart-bad">لا</span>',
+				$select, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				esc_html( MaxArt_Locations_Services_Meta::display_name( $service, 'ar' ) ),
+				esc_html( $en !== '' ? MaxArt_Locations_Services_Meta::display_name( $service, 'en' ) : '—' ),
+				$en !== '' ? '<span class="maxart-ok">نعم</span>' : '<span class="maxart-bad">لا</span>', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				esc_html( self::status_label_ar( $service->post_status ) ),
 				esc_url( get_edit_post_link( $service->ID, 'raw' ) )
 			);
 		}
 		echo '</tbody></table></div>';
+		submit_button( 'حفظ تصنيف الخدمات' );
+		echo '</form></div>';
+	}
+
+	public static function handle_save_service_kinds(): void {
+		self::require_cap();
+		check_admin_referer( 'maxart_save_service_kinds' );
+		$kinds = isset( $_POST['kinds'] ) && is_array( $_POST['kinds'] ) ? wp_unslash( $_POST['kinds'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$saved = 0;
+		foreach ( $kinds as $service_id => $kind ) {
+			$service_id = absint( $service_id );
+			$kind       = sanitize_key( (string) $kind );
+			if ( ! $service_id || 'services' !== get_post_type( $service_id ) || ! in_array( $kind, array( 'auto', 'company', 'person' ), true ) ) {
+				continue;
+			}
+			update_post_meta( $service_id, MaxArt_Locations_Services_Meta::META_KIND, $kind );
+			++$saved;
+		}
+		self::redirect_msg( 'maxart-locations', sprintf( 'تم حفظ تصنيف %d خدمة.', $saved ) );
 	}
 
 	public static function render_countries(): void {
@@ -174,7 +213,7 @@ final class MaxArt_Locations_Admin {
 			$edit_url = add_query_arg( array( 'page' => 'maxart-locations-countries', 'edit' => (int) $term->term_id ), admin_url( 'admin.php' ) );
 			$del_url = wp_nonce_url( add_query_arg( array( 'action' => 'maxart_delete_country', 'term_id' => (int) $term->term_id ), admin_url( 'admin-post.php' ) ), 'maxart_delete_country_' . (int) $term->term_id );
 			printf(
-				'<tr><td>%d</td><td>%s</td><td>%s</td><td><code>%s</code></td><td>%s</td><td>%d</td><td>%s</td><td><a href="%s">تعديل</a> | <a class="maxart-danger" href="%s" onclick="return confirm(%s)">حذف</a></td></tr>',
+				'<tr><td data-label="المعرّف">%d</td><td data-label="عربي">%s</td><td data-label="إنجليزي">%s</td><td data-label="Slug"><code>%s</code></td><td data-label="ISO">%s</td><td data-label="المدن">%d</td><td data-label="الحالة">%s</td><td><a href="%s">تعديل</a> | <a class="maxart-danger" href="%s" onclick="return confirm(%s)">حذف</a></td></tr>',
 				(int) $term->term_id,
 				esc_html( $term->name ),
 				esc_html( MaxArt_Locations_Taxonomy::meta_get( (int) $term->term_id, 'maxart_name_en' ) ),
@@ -236,7 +275,7 @@ final class MaxArt_Locations_Admin {
 				$edit_url = add_query_arg( array( 'page' => 'maxart-locations-cities', 'edit' => (int) $city->term_id, 'country_id' => (int) $city->parent ), admin_url( 'admin.php' ) );
 				$del_url = wp_nonce_url( add_query_arg( array( 'action' => 'maxart_delete_city', 'term_id' => (int) $city->term_id ), admin_url( 'admin-post.php' ) ), 'maxart_delete_city_' . (int) $city->term_id );
 				printf(
-					'<tr><td>%d</td><td>%s</td><td>%s</td><td><code>%s</code></td><td>%s</td><td>%s</td><td><a href="%s">تعديل</a> | <a class="maxart-danger" href="%s" onclick="return confirm(%s)">حذف</a></td></tr>',
+					'<tr><td data-label="المعرّف">%d</td><td data-label="عربي">%s</td><td data-label="إنجليزي">%s</td><td data-label="Slug"><code>%s</code></td><td data-label="الدولة">%s</td><td data-label="الحالة">%s</td><td><a href="%s">تعديل</a> | <a class="maxart-danger" href="%s" onclick="return confirm(%s)">حذف</a></td></tr>',
 					(int) $city->term_id,
 					esc_html( $city->name ),
 					esc_html( MaxArt_Locations_Taxonomy::meta_get( (int) $city->term_id, 'maxart_name_en' ) ),
@@ -281,11 +320,13 @@ final class MaxArt_Locations_Admin {
 			'٢) الخدمات',
 			'اختر الخدمات المراد إنشاء صفحات «خدمة في مدينة» لها. الشارة الحمراء تعني أن الاسم الإنجليزي ناقص — لن تُولَّد نسخة إنجليزية لهذه الخدمة.'
 		);
-		echo '<p><input type="search" id="maxart-service-search" placeholder="بحث في الخدمات…" autocomplete="off" /> <button type="button" class="button" id="maxart-select-services">تحديد الكل</button></p><div class="maxart-services">';
+		echo '<p><input type="search" id="maxart-service-search" placeholder="بحث في الخدمات…" autocomplete="off" /> <button type="button" class="button" id="maxart-select-services">تحديد الكل</button> <button type="button" class="button maxart-select-kind" data-kind="company">تحديد الشركات</button> <button type="button" class="button maxart-select-kind" data-kind="person">تحديد الحرفيين</button> <button type="button" class="button" id="maxart-clear-services">مسح</button></p><div class="maxart-services">';
 		foreach ( $services as $service ) {
 			$en = MaxArt_Locations_Services_Meta::english_name( (int) $service->ID );
 			$badge = '' === $en ? ' <span class="maxart-bad">الإنجليزية محظورة</span>' : ' <span class="maxart-ok">جاهزة للإنجليزية</span>';
-			printf( '<label class="maxart-service" data-title="%s"><input type="checkbox" name="services[]" value="%d" /> %s <code>%s</code>%s</label> ', esc_attr( strtolower( $service->post_title . ' ' . $service->post_name ) ), (int) $service->ID, esc_html( $service->post_title ), esc_html( $service->post_name ), $badge );
+			$kind  = MaxArt_Locations_Services_Meta::kind( (int) $service->ID );
+			$badge .= 'person' === $kind ? ' <span class="maxart-chip maxart-chip-person">حرفي</span>' : ' <span class="maxart-chip maxart-chip-company">شركة</span>';
+			printf( '<label class="maxart-service" data-kind="%s" data-title="%s"><input type="checkbox" name="services[]" value="%d" /> %s <code>%s</code>%s</label> ', esc_attr( $kind ), esc_attr( strtolower( $service->post_title . ' ' . $service->post_name ) ), (int) $service->ID, esc_html( MaxArt_Locations_Services_Meta::display_name( $service, 'ar' ) ), esc_html( $service->post_name ), $badge );
 		}
 		echo '</div>';
 
@@ -359,7 +400,7 @@ final class MaxArt_Locations_Admin {
 			$type_raw = (string) get_post_meta( $id, '_maxart_type', true );
 			$lang_raw = (string) get_post_meta( $id, '_maxart_lang', true );
 			printf(
-				'<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><a href="%s" target="_blank" rel="noopener">عرض</a></td><td><a href="%s">تعديل</a> | <a href="%s">%s</a> | <a href="%s">%s</a> | <a class="maxart-danger" href="%s">سلة المهملات</a></td></tr>',
+				'<tr><td data-label="المعرّف">%d</td><td data-label="العنوان">%s</td><td data-label="النوع">%s</td><td data-label="اللغة">%s</td><td data-label="الدولة">%s</td><td data-label="المدينة">%s</td><td data-label="الخدمة">%s</td><td data-label="الحالة">%s</td><td data-label="الفهرسة">%s</td><td data-label="الرابط"><a href="%s" target="_blank" rel="noopener">عرض</a></td><td data-label="إجراءات"><a href="%s">تعديل</a> | <a href="%s">%s</a> | <a href="%s">%s</a> | <a class="maxart-danger" href="%s">سلة المهملات</a></td></tr>',
 				(int) $id,
 				esc_html( get_the_title() ),
 				esc_html( self::type_label_ar( $type_raw ) ),
@@ -408,12 +449,22 @@ final class MaxArt_Locations_Admin {
 		printf( '<p><label><strong>حجم دفعة AJAX</strong> <input type="number" min="1" max="25" name="batch_size" value="%d" /></label><span class="description">من 1 إلى 25 (الافتراضي 5).</span></p>', (int) $opt['batch_size'] );
 
 		self::section_help(
+			'تقسيم الخدمات: شركات وحرفيون',
+			'الخدمات المصنّفة «شركة» يُضاف قبل اسمها الكلمة أدناه (مثل: شركة تنظيف). الخدمات المصنّفة «شخص / حرفي» تبقى بلا إضافة (نجار، سباك…). التصنيف التلقائي يقرأ كلمات الحرفيين من القائمة. يمكنك تغيير تصنيف أي خدمة من صفحة «الخدمات».'
+		);
+		self::field_text( 'company_prefix_ar', 'كلمة تُضاف قبل اسم الخدمة (عربي)', (string) $opt['company_prefix_ar'], 'الافتراضي: شركة' );
+		self::field_text( 'company_suffix_en', 'كلمة تُضاف بعد اسم الخدمة (إنجليزي)', (string) $opt['company_suffix_en'], 'الافتراضي: Company — مثال: Cleaning Company' );
+		self::field_textarea( 'person_keywords_ar', 'كلمات الحرفيين للتصنيف التلقائي (كلمة في كل سطر)', (string) $opt['person_keywords_ar'], 'إذا احتوى عنوان الخدمة على إحدى هذه الكلمات تُعدّ حرفياً (بدون كلمة شركة).' );
+
+		self::section_help(
 			'قوالب محتوى الصفحات',
 			'النص الأساسي الذي يُدرج في الصفحات الجديدة. أبقِ [post_call] أو [post-call] لزر التواصل. في صفحات الدولة/المدينة يمكن استخدام [maxart_country_cities] و[maxart_city_services].'
 		);
 		$tpl_fields = array(
 			'tpl_service_ar'  => array( 'قالب خدمة (عربي)', 'محتوى صفحة «خدمة في مدينة» بالعربية.' ),
 			'tpl_service_en'  => array( 'قالب خدمة (إنجليزي)', 'محتوى صفحة «خدمة في مدينة» بالإنجليزية.' ),
+			'tpl_service_person_ar' => array( 'قالب خدمة حرفي (عربي)', 'للخدمات المصنّفة شخص / حرفي مثل نجار وسباك.' ),
+			'tpl_service_person_en' => array( 'قالب خدمة حرفي (إنجليزي)', 'للخدمات المصنّفة شخص / حرفي بالإنجليزية.' ),
 			'tpl_city_ar'     => array( 'قالب مدينة (عربي)', 'محتوى صفحة المدينة بالعربية.' ),
 			'tpl_city_en'     => array( 'قالب مدينة (إنجليزي)', 'محتوى صفحة المدينة بالإنجليزية.' ),
 			'tpl_country_ar'  => array( 'قالب دولة (عربي)', 'محتوى صفحة الدولة بالعربية.' ),

@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 final class MaxArt_Locations_Services_Meta {
 	public const META_NAME_EN = 'maxart_name_en';
 	public const META_STATUS  = 'maxart_service_status';
+	public const META_KIND    = 'maxart_service_kind';
 
 	/** @var list<string> */
 	public const BLOCK_KEYS = array(
@@ -51,6 +52,13 @@ final class MaxArt_Locations_Services_Meta {
 			esc_attr( $name_en )
 		);
 		echo '<p class="description">مثال: Gypsum Board Ceiling. بدون هذا الحقل تُحظر النسخة الإنجليزية تلقائياً.</p>';
+		$kind_setting = self::kind_setting( $post->ID );
+		echo '<p><label for="maxart_service_kind"><strong>تصنيف الخدمة</strong></label><br />';
+		echo '<select id="maxart_service_kind" name="maxart_service_kind">';
+		foreach ( self::kind_options() as $value => $label ) {
+			printf( '<option value="%s"%s>%s</option>', esc_attr( $value ), selected( $kind_setting, $value, false ), esc_html( $label ) );
+		}
+		echo '</select><br /><span class="description">«شركة»: يُضاف قبل اسم الخدمة كلمة شركة (مثل: شركة تنظيف). «شخص/حرفي»: بدون كلمة شركة (مثل: نجار، سباك). «تلقائي»: تُحدَّد من الاسم حسب قائمة الكلمات في الإعدادات.</span></p>';
 		echo '<p><label for="maxart_service_status"><strong>حالة الخدمة في ماكس آرت</strong></label><br />';
 		echo '<select id="maxart_service_status" name="maxart_service_status">';
 		foreach ( array( 'active' => 'نشط', 'inactive' => 'غير نشط' ) as $value => $label ) {
@@ -113,6 +121,8 @@ final class MaxArt_Locations_Services_Meta {
 		}
 		update_post_meta( $post_id, self::META_NAME_EN, $name_en );
 		update_post_meta( $post_id, self::META_STATUS, $status );
+		$kind = isset( $_POST['maxart_service_kind'] ) ? sanitize_key( wp_unslash( (string) $_POST['maxart_service_kind'] ) ) : 'auto';
+		update_post_meta( $post_id, self::META_KIND, in_array( $kind, array( 'auto', 'company', 'person' ), true ) ? $kind : 'auto' );
 
 		foreach ( self::BLOCK_KEYS as $key ) {
 			$field = 'maxart_' . $key;
@@ -128,5 +138,71 @@ final class MaxArt_Locations_Services_Meta {
 
 	public static function english_name( int $post_id ): string {
 		return trim( self::get( $post_id, self::META_NAME_EN ) );
+	}
+
+	/** @return array<string,string> */
+	public static function kind_options(): array {
+		return array(
+			'auto'    => 'تلقائي (حسب الاسم)',
+			'company' => 'شركة (يُضاف: شركة …)',
+			'person'  => 'شخص / حرفي (بدون كلمة شركة)',
+		);
+	}
+
+	public static function kind_setting( int $post_id ): string {
+		$v = self::get( $post_id, self::META_KIND, 'auto' );
+		return in_array( $v, array( 'auto', 'company', 'person' ), true ) ? $v : 'auto';
+	}
+
+	/** Effective kind: company or person. */
+	public static function kind( int $post_id ): string {
+		$setting = self::kind_setting( $post_id );
+		if ( 'auto' !== $setting ) {
+			return $setting;
+		}
+		$post = get_post( $post_id );
+		return $post && self::title_looks_like_person( $post->post_title ) ? 'person' : 'company';
+	}
+
+	public static function title_looks_like_person( string $title ): bool {
+		$raw = (string) MaxArt_Locations_Settings::get( 'person_keywords_ar', '' );
+		$keywords = array_filter( array_map( 'trim', preg_split( '/[\r\n,،]+/u', $raw ) ?: array() ) );
+		if ( ! $keywords ) {
+			return false;
+		}
+		$words = preg_split( '/\s+/u', trim( $title ) ) ?: array();
+		foreach ( $words as $word ) {
+			if ( in_array( $word, $keywords, true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Service name as shown on generated pages (company gets prefix/suffix). */
+	public static function display_name( WP_Post $service, string $lang ): string {
+		$id   = (int) $service->ID;
+		$base = $service->post_title;
+		if ( 'en' === $lang ) {
+			$en = self::english_name( $id );
+			if ( '' !== $en ) {
+				$base = $en;
+			}
+		}
+		if ( 'company' !== self::kind( $id ) ) {
+			return $base;
+		}
+		if ( 'en' === $lang ) {
+			$suffix = trim( (string) MaxArt_Locations_Settings::get( 'company_suffix_en', 'Company' ) );
+			if ( '' === $suffix || false !== stripos( $base, $suffix ) ) {
+				return $base;
+			}
+			return $base . ' ' . $suffix;
+		}
+		$prefix = trim( (string) MaxArt_Locations_Settings::get( 'company_prefix_ar', 'شركة' ) );
+		if ( '' === $prefix || str_starts_with( $base, $prefix ) ) {
+			return $base;
+		}
+		return $prefix . ' ' . $base;
 	}
 }

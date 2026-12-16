@@ -130,7 +130,10 @@ final class MaxArt_Locations_Content {
 				}
 				$parts[] = '<section class="maxart-block maxart-block-' . esc_attr( $label ) . '">' . wp_kses_post( wpautop( $text ) ) . '</section>';
 			}
-			$tpl_key = 'en' === $lang ? 'tpl_service_en' : 'tpl_service_ar';
+			$person  = 'person' === MaxArt_Locations_Services_Meta::kind( $sid );
+			$tpl_key = $person
+				? ( 'en' === $lang ? 'tpl_service_person_en' : 'tpl_service_person_ar' )
+				: ( 'en' === $lang ? 'tpl_service_en' : 'tpl_service_ar' );
 		} elseif ( 'city' === $type ) {
 			$intro = MaxArt_Locations_Taxonomy::meta_get( (int) $ctx['city']->term_id, 'en' === $lang ? 'maxart_intro_en' : 'maxart_intro_ar' );
 			if ( '' !== trim( $intro ) ) {
@@ -188,12 +191,6 @@ final class MaxArt_Locations_Content {
 	}
 
 	public static function service_name( WP_Post $service, string $lang ): string {
-		if ( 'en' === $lang ) {
-			$en = MaxArt_Locations_Services_Meta::english_name( (int) $service->ID );
-			if ( '' !== $en ) {
-				return $en;
-			}
-		}
-		return $service->post_title;
+		return MaxArt_Locations_Services_Meta::display_name( $service, $lang );
 	}
 }

@@ -14,7 +14,21 @@ final class MaxArt_Locations_Settings {
 		if ( ! is_array( $opt ) ) {
 			$opt = array();
 		}
-		return array_merge( self::defaults(), $opt );
+		$merged = array_merge( self::defaults(), $opt );
+		foreach ( self::legacy_defaults() as $key => $old ) {
+			if ( isset( $opt[ $key ] ) && $opt[ $key ] === $old ) {
+				$merged[ $key ] = self::defaults()[ $key ];
+			}
+		}
+		return $merged;
+	}
+
+	/** @return array<string,string> Previous shipped defaults, upgraded automatically if never edited. */
+	private static function legacy_defaults(): array {
+		return array(
+			'tpl_service_ar' => "نقدم خدمة {service} في {city} ضمن {country} بفريق متخصص ومعاينة واضحة قبل التنفيذ.\n\n[post_call]",
+			'tpl_service_en' => "We provide {service} in {city}, {country}, with a clear site visit before work begins.\n\n[post_call]",
+		);
 	}
 
 	public static function get( string $key, mixed $default = null ): mixed {
@@ -34,8 +48,13 @@ final class MaxArt_Locations_Settings {
 		return array(
 			'enable_en_rewrite_fix' => 0,
 			'batch_size'              => 5,
-			'tpl_service_ar'          => "نقدم خدمة {service} في {city} ضمن {country} بفريق متخصص ومعاينة واضحة قبل التنفيذ.\n\n[post_call]",
-			'tpl_service_en'          => "We provide {service} in {city}, {country}, with a clear site visit before work begins.\n\n[post_call]",
+			'company_prefix_ar'       => 'شركة',
+			'company_suffix_en'       => 'Company',
+			'person_keywords_ar'      => "نقاش\nنجار\nحداد\nكهربائي\nسباك\nفني\nعامل\nمبلط\nمبيض\nسمكري\nميكانيكي\nبناء\nمعلم\nمقاول",
+			'tpl_service_ar'          => "{service} في {city} ضمن {country}: فريق متخصص ومعاينة واضحة قبل التنفيذ.\n\n[post_call]",
+			'tpl_service_person_ar'   => "هل تبحث عن {service} في {city}؟ نوفر لك محترفاً متخصصاً في {country} مع معاينة واضحة قبل التنفيذ.\n\n[post_call]",
+			'tpl_service_person_en'   => "Looking for a {service} in {city}? We send an experienced professional in {country} with a clear visit before work begins.\n\n[post_call]",
+			'tpl_service_en'          => "{service} in {city}, {country}: a specialised team with a clear site visit before work begins.\n\n[post_call]",
 			'tpl_city_ar'             => "خدمات ماكس آرت في {city}، {country}.\n\n[maxart_city_services]\n\n[post_call]",
 			'tpl_city_en'             => "MAX ART services in {city}, {country}.\n\n[maxart_city_services]\n\n[post_call]",
 			'tpl_country_ar'          => "تغطية ماكس آرت في {country}.\n\n[maxart_country_cities]\n\n[post_call]",
@@ -61,6 +80,7 @@ final class MaxArt_Locations_Settings {
 		$merged['enable_en_rewrite_fix'] = empty( $merged['enable_en_rewrite_fix'] ) ? 0 : 1;
 		$merged['batch_size'] = max( 1, min( 25, (int) $merged['batch_size'] ) );
 		$keys = array(
+			'company_prefix_ar', 'company_suffix_en', 'person_keywords_ar', 'tpl_service_person_ar', 'tpl_service_person_en',
 			'tpl_service_ar', 'tpl_service_en', 'tpl_city_ar', 'tpl_city_en', 'tpl_country_ar', 'tpl_country_en',
 			'seo_title_service_ar', 'seo_title_service_en', 'seo_title_city_ar', 'seo_title_city_en',
 			'seo_title_country_ar', 'seo_title_country_en',

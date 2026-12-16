@@ -276,6 +276,14 @@
         $('input[name="services[]"]').prop('checked', true);
         refreshGenerateAvailability();
       });
+      $('.maxart-select-kind').on('click', function () {
+        $('.maxart-service[data-kind="' + $(this).data('kind') + '"] input[type=checkbox]').prop('checked', true);
+        refreshGenerateAvailability();
+      });
+      $('#maxart-clear-services').on('click', function () {
+        $('input[name="services[]"]').prop('checked', false);
+        refreshGenerateAvailability();
+      });
       $('#maxart-service-search').on('input', function () {
         var q = String($(this).val() || '').toLowerCase();
         $('.maxart-service').each(function () {
@@ -327,6 +335,10 @@
         });
       });
     }
+
+    $('[data-maxart-kind-all]').on('click', function () {
+      $('.maxart-kind-select').val($(this).data('maxart-kind-all'));
+    });
 
     $('#maxart-run-undo').on('click', function () {
       var confirm = String($('#maxart-undo-confirm').val() || '');
