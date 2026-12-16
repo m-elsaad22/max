@@ -3,6 +3,39 @@
   var lastPreview = null;
   var i18n = MaxArtLocationsAdmin.i18n || {};
 
+  function parseJson(txt) {
+    if (txt && typeof txt === 'object') return txt;
+    txt = String(txt || '');
+    try { return JSON.parse(txt); } catch (e) {}
+    var i = txt.indexOf('{"success"');
+    if (i >= 0) { try { return JSON.parse(txt.slice(i)); } catch (e2) {} }
+    return null;
+  }
+
+  function post(data) {
+    var d = $.Deferred();
+    $.ajax({ type: 'POST', url: MaxArtLocationsAdmin.ajaxUrl, data: data, dataType: 'text' })
+      .done(function (txt) {
+        var j = parseJson(txt);
+        if (j) d.resolve(j); else d.reject({ status: 200, text: String(txt || ''), parse: true });
+      })
+      .fail(function (xhr) {
+        var j = parseJson(xhr.responseText);
+        if (j) d.resolve(j); else d.reject({ status: xhr.status, text: String(xhr.responseText || '') });
+      });
+    return d.promise();
+  }
+
+  function errDetail(e) {
+    if (!e) return '';
+    var snippet = String(e.text || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
+    return 'HTTP ' + (e.status || '?') + (e.parse ? ' (رد غير صالح)' : '') + (snippet ? ' — ' + snippet : '');
+  }
+
+  function respMessage(resp, fallback) {
+    return (resp && resp.data && resp.data.message) ? resp.data.message : fallback;
+  }
+
   function sortedValues(selector) {
     return $(selector).map(function () { return String(this.value); }).get().slice().sort();
   }
@@ -202,13 +235,13 @@
         invalidateGenerate(i18n.previewRequired);
         return;
       }
-      $.post(MaxArtLocationsAdmin.ajaxUrl, {
+      post({
         action: 'maxart_generate_batch',
         nonce: MaxArtLocationsAdmin.generateNonce,
         status: statusNow,
         publish_ack: form.publish_ack,
         create_missing_parents: form.create_missing_parents,
-        items: JSON.stringify(batches[index])
+        items: batches[index].map(function (i) { return i.identity; })
       }).done(function (resp) {
         if (!resp || !resp.success) {
           batches[index].forEach(function (item) {
@@ -223,14 +256,14 @@
         done += batches[index].length;
         setProgress(done, total, i18n.progress || 'جاري التوليد…');
         sendBatch(index + 1);
-      }).fail(function () {
-        $.post(MaxArtLocationsAdmin.ajaxUrl, {
+      }).fail(function (e1) {
+        post({
           action: 'maxart_generate_batch',
           nonce: MaxArtLocationsAdmin.generateNonce,
           status: statusNow,
           publish_ack: form.publish_ack,
           create_missing_parents: form.create_missing_parents,
-          items: JSON.stringify(batches[index])
+          items: batches[index].map(function (i) { return i.identity; })
         }).done(function (resp) {
           if (resp && resp.success) {
             var r = resp.data.results || {};
@@ -239,15 +272,15 @@
             (r.failed || []).forEach(function (row) { report.failed.push(row); });
           } else {
             batches[index].forEach(function (item) {
-              report.failed.push({ identity: item.identity, reason: i18n.batchFailedRetry || 'فشلت الدفعة بعد إعادة المحاولة' });
+              report.failed.push({ identity: item.identity, reason: respMessage(resp, i18n.batchFailedRetry || 'فشلت الدفعة بعد إعادة المحاولة') });
             });
           }
           done += batches[index].length;
           setProgress(done, total, i18n.progress || 'جاري التوليد…');
           sendBatch(index + 1);
-        }).fail(function () {
+        }).fail(function (e2) {
           batches[index].forEach(function (item) {
-            report.failed.push({ identity: item.identity, reason: i18n.networkRetry || 'خطأ شبكة بعد إعادة المحاولة' });
+            report.failed.push({ identity: item.identity, reason: (i18n.networkRetry || 'خطأ شبكة بعد إعادة المحاولة') + ' — ' + errDetail(e2) });
           });
           done += batches[index].length;
           setProgress(done, total, i18n.progress || 'جاري التوليد…');
@@ -263,6 +296,7 @@
       $('#maxart-generator-form').attr('autocomplete', 'off');
       syncPublishAckVisibility();
       invalidateGenerate(i18n.previewRequired);
+      $('#maxart-js-status').removeClass('maxart-bad').addClass('maxart-ok').text('✓ سكربت المولّد جاهز.');
 
       $('.maxart-select-cities').on('click', function () {
         $('.maxart-city-cb[data-country="' + $(this).data('country') + '"]').prop('checked', true);
@@ -309,10 +343,10 @@
         data.nonce = MaxArtLocationsAdmin.previewNonce;
         setGenerateEnabled(false);
         $('#maxart-preview-out').html('<p>' + (i18n.runningPreview || 'جاري تشغيل معاينة للقراءة فقط…') + '</p>');
-        $.post(MaxArtLocationsAdmin.ajaxUrl, data).done(function (resp) {
+        post(data).done(function (resp) {
           if (!resp || !resp.success) {
             invalidateGenerate(i18n.previewRequired);
-            $('#maxart-preview-out').html('<p class="maxart-bad">' + (i18n.previewFailed || 'فشلت المعاينة.') + '</p>');
+            $('#maxart-preview-out').empty().append($('<p class="maxart-bad">').text((i18n.previewFailed || 'فشلت المعاينة.') + ' ' + respMessage(resp, '')));
             return;
           }
           var d = resp.data;
@@ -329,12 +363,26 @@
           html += renderSection(i18n.conflicts || 'تعارضات', d.conflicts, ['Type', 'Lang', 'URL', 'Reason']);
           html += renderSection(i18n.missingParents || 'صفحات أب ناقصة', d.missing_parents || [], ['Type', 'Lang', 'URL', 'Reason']);
           $('#maxart-preview-out').html(html);
-        }).fail(function () {
+        }).fail(function (e) {
           invalidateGenerate(i18n.previewRequired);
-          $('#maxart-preview-out').html('<p class="maxart-bad">' + (i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + '</p>');
+          $('#maxart-preview-out').empty().append($('<p class="maxart-bad">').text((i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + ' ' + errDetail(e)));
         });
       });
     }
+
+    $('#maxart-run-ping').on('click', function () {
+      var $out = $('#maxart-ping-out').empty().append($('<p>').text('جاري الفحص…'));
+      post({ action: 'maxart_ping', nonce: MaxArtLocationsAdmin.previewNonce }).done(function (resp) {
+        if (resp && resp.success) {
+          $out.empty().append($('<p class="maxart-ok">').text('الاتصال بخادم الإضافة (AJAX) يعمل.'));
+          $out.append($('<pre class="maxart-diag">').text(JSON.stringify(resp.data, null, 2)));
+        } else {
+          $out.empty().append($('<p class="maxart-bad">').text('فشل الفحص: ' + respMessage(resp, '')));
+        }
+      }).fail(function (e) {
+        $out.empty().append($('<p class="maxart-bad">').text('تعذّر الاتصال بـ admin-ajax: ' + errDetail(e)));
+      });
+    });
 
     $('[data-maxart-kind-all]').on('click', function () {
       $('.maxart-kind-select').val($(this).data('maxart-kind-all'));
@@ -347,19 +395,19 @@
         return;
       }
       if (!window.confirm(i18n.undoAsk || 'هل تريد نقل دفعة من الصفحات المُولَّدة إلى سلة المهملات الآن؟')) return;
-      $.post(MaxArtLocationsAdmin.ajaxUrl, {
+      post({
         action: 'maxart_undo_batch',
         nonce: MaxArtLocationsAdmin.undoNonce,
         confirm: confirm,
         batch_size: $('#maxart-undo-batch').val()
       }).done(function (resp) {
         if (!resp || !resp.success) {
-          $('#maxart-undo-out').html('<p class="maxart-bad">' + (i18n.undoFailed || 'فشل التراجع.') + '</p>');
+          $('#maxart-undo-out').empty().append($('<p class="maxart-bad">').text((i18n.undoFailed || 'فشل التراجع.') + ' ' + respMessage(resp, '')));
           return;
         }
         $('#maxart-undo-out').html('<pre>' + $('<div>').text(JSON.stringify(resp.data, null, 2)).html() + '</pre>');
-      }).fail(function () {
-        $('#maxart-undo-out').html('<p class="maxart-bad">' + (i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + '</p>');
+      }).fail(function (e) {
+        $('#maxart-undo-out').empty().append($('<p class="maxart-bad">').text((i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + ' ' + errDetail(e)));
       });
     });
   });

@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Plugin 1.0.3** — mobile admin + company/person service split. ZIP: `dist/maxart-locations-1.0.3.zip`. Agent did **not** Generate on the live site.
+**Plugin 1.0.4** — AJAX hardening, Polylang-safe queries, container-based responsive admin. ZIP: `dist/maxart-locations-1.0.4.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.

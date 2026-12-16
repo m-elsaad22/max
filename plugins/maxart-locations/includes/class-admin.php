@@ -30,8 +30,10 @@ final class MaxArt_Locations_Admin {
 		if ( false === strpos( $hook, 'maxart-locations' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'maxart-locations-admin', MAXART_LOCATIONS_URL . 'assets/admin.css', array(), MAXART_LOCATIONS_VERSION );
-		wp_enqueue_script( 'maxart-locations-admin', MAXART_LOCATIONS_URL . 'assets/admin.js', array( 'jquery' ), MAXART_LOCATIONS_VERSION, true );
+		$css_ver = MAXART_LOCATIONS_VERSION . '.' . (int) @filemtime( MAXART_LOCATIONS_DIR . 'assets/admin.css' );
+		$js_ver  = MAXART_LOCATIONS_VERSION . '.' . (int) @filemtime( MAXART_LOCATIONS_DIR . 'assets/admin.js' );
+		wp_enqueue_style( 'maxart-locations-admin', MAXART_LOCATIONS_URL . 'assets/admin.css', array(), $css_ver );
+		wp_enqueue_script( 'maxart-locations-admin', MAXART_LOCATIONS_URL . 'assets/admin.js', array( 'jquery' ), $js_ver, true );
 		wp_localize_script(
 			'maxart-locations-admin',
 			'MaxArtLocationsAdmin',
@@ -208,7 +210,7 @@ final class MaxArt_Locations_Admin {
 		self::field_textarea( 'intro_en', 'مقدمة الصفحة (إنجليزي)', $edit instanceof WP_Term ? MaxArt_Locations_Taxonomy::meta_get( (int) $edit->term_id, 'maxart_intro_en' ) : '', 'فقرة افتتاحية لصفحة الدولة بالإنجليزية.' );
 		self::field_status( $edit instanceof WP_Term ? MaxArt_Locations_Taxonomy::meta_get( (int) $edit->term_id, 'maxart_status', 'active' ) : 'active' );
 		submit_button( $edit instanceof WP_Term ? 'حفظ الدولة' : 'إضافة الدولة' );
-		echo '</form><h2>كل الدول</h2><table class="widefat striped"><thead><tr><th>المعرّف</th><th>عربي</th><th>إنجليزي</th><th>Slug</th><th>ISO</th><th>المدن</th><th>الحالة</th><th></th></tr></thead><tbody>';
+		echo '</form><h2>كل الدول</h2><div class="maxart-table-scroll"><table class="widefat striped"><thead><tr><th>المعرّف</th><th>عربي</th><th>إنجليزي</th><th>Slug</th><th>ISO</th><th>المدن</th><th>الحالة</th><th></th></tr></thead><tbody>';
 		foreach ( $countries as $term ) {
 			$edit_url = add_query_arg( array( 'page' => 'maxart-locations-countries', 'edit' => (int) $term->term_id ), admin_url( 'admin.php' ) );
 			$del_url = wp_nonce_url( add_query_arg( array( 'action' => 'maxart_delete_country', 'term_id' => (int) $term->term_id ), admin_url( 'admin-post.php' ) ), 'maxart_delete_country_' . (int) $term->term_id );
@@ -226,7 +228,7 @@ final class MaxArt_Locations_Admin {
 				esc_attr( wp_json_encode( 'هل تريد حذف هذه الدولة؟' ) )
 			);
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table></div></div>';
 	}
 
 	public static function render_cities(): void {
@@ -266,7 +268,7 @@ final class MaxArt_Locations_Admin {
 		self::field_textarea( 'intro_en', 'مقدمة الصفحة (إنجليزي)', $edit instanceof WP_Term ? MaxArt_Locations_Taxonomy::meta_get( (int) $edit->term_id, 'maxart_intro_en' ) : '', 'فقرة افتتاحية لصفحة المدينة بالإنجليزية.' );
 		self::field_status( $edit instanceof WP_Term ? MaxArt_Locations_Taxonomy::meta_get( (int) $edit->term_id, 'maxart_status', 'active' ) : 'active' );
 		submit_button( $edit instanceof WP_Term ? 'حفظ المدينة' : 'إضافة المدينة' );
-		echo '</form><h2>قائمة المدن</h2><table class="widefat striped"><thead><tr><th>المعرّف</th><th>عربي</th><th>إنجليزي</th><th>Slug</th><th>الدولة</th><th>الحالة</th><th></th></tr></thead><tbody>';
+		echo '</form><h2>قائمة المدن</h2><div class="maxart-table-scroll"><table class="widefat striped"><thead><tr><th>المعرّف</th><th>عربي</th><th>إنجليزي</th><th>Slug</th><th>الدولة</th><th>الحالة</th><th></th></tr></thead><tbody>';
 		foreach ( $countries as $c ) {
 			if ( $filter_country && (int) $c->term_id !== $filter_country ) {
 				continue;
@@ -288,7 +290,7 @@ final class MaxArt_Locations_Admin {
 				);
 			}
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table></div></div>';
 	}
 
 	public static function render_generator(): void {
@@ -350,7 +352,7 @@ final class MaxArt_Locations_Admin {
 		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack" hidden><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1" checked /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
 		echo '<p class="submit"><button type="button" class="button button-primary" id="maxart-run-preview">معاينة (قراءة فقط)</button> <button type="button" class="button button-secondary" id="maxart-run-generate" disabled>توليد</button></p>';
-		echo '<p id="maxart-generate-hint" class="description">زر التوليد يبقى معطّلاً حتى تطابق المعاينة التحديد الحالي.</p></form>';
+		echo '<p id="maxart-generate-hint" class="description">زر التوليد يبقى معطّلاً حتى تطابق المعاينة التحديد الحالي.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد بعد. إن بقيت هذه الرسالة فحدّث الصفحة (Ctrl+F5) أو افتح «التشخيص ← فحص AJAX».</p></form>';
 		echo '<div id="maxart-progress" class="maxart-progress" hidden><div class="maxart-progress-bar"><span></span></div><p class="maxart-progress-text"></p></div>';
 		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
 	}
@@ -370,6 +372,7 @@ final class MaxArt_Locations_Admin {
 		}
 		$args = array(
 			'post_type'      => 'page',
+			'lang'           => '',
 			'post_status'    => $status ? array( $status ) : array( 'publish', 'draft', 'pending', 'private', 'future' ),
 			'posts_per_page' => 200,
 			'meta_query'     => $meta_query,
@@ -388,7 +391,7 @@ final class MaxArt_Locations_Admin {
 		echo '<select name="status"><option value="">كل الحالات</option><option value="draft"' . selected( $status, 'draft', false ) . '>مسودة</option><option value="publish"' . selected( $status, 'publish', false ) . '>منشورة</option></select> ';
 		submit_button( 'تصفية', 'secondary', '', false );
 		echo '</form>';
-		echo '<table class="widefat striped"><thead><tr><th>المعرّف</th><th>العنوان</th><th>النوع</th><th>اللغة</th><th>الدولة</th><th>المدينة</th><th>الخدمة</th><th>الحالة</th><th>الفهرسة</th><th>الرابط</th><th>إجراءات</th></tr></thead><tbody>';
+		echo '<div class="maxart-table-scroll"><table class="widefat striped"><thead><tr><th>المعرّف</th><th>العنوان</th><th>النوع</th><th>اللغة</th><th>الدولة</th><th>المدينة</th><th>الخدمة</th><th>الحالة</th><th>الفهرسة</th><th>الرابط</th><th>إجراءات</th></tr></thead><tbody>';
 		if ( ! $q->have_posts() ) {
 			echo '<tr><td colspan="11">لا توجد صفحات مولَّدة بعد.</td></tr>';
 		}
@@ -420,7 +423,7 @@ final class MaxArt_Locations_Admin {
 			);
 		}
 		wp_reset_postdata();
-		echo '</tbody></table></div>';
+		echo '</tbody></table></div></div>';
 	}
 
 	public static function render_settings(): void {
@@ -546,6 +549,9 @@ final class MaxArt_Locations_Admin {
 			self::diag_row( 'التجربة — إنشاء/تخطّي/حظر/تعارض', sprintf( '%d / %d / %d / %d', (int) ( $totals['create'] ?? 0 ), (int) ( $totals['skip'] ?? 0 ), (int) ( $totals['blocked'] ?? 0 ), (int) ( $totals['conflicts'] ?? 0 ) ) );
 		}
 		echo '</tbody></table>';
+
+		echo '<h2>فحص اتصال AJAX</h2><p class="description">يتأكد أن لوحة التحكم تستطيع الاتصال بخادم الإضافة (المعاينة والتوليد يعتمدان عليه). إن فشل سيظهر رمز الخطأ والنص الراجع.</p>';
+		echo '<p><button type="button" class="button button-secondary" id="maxart-run-ping">تشغيل فحص AJAX</button></p><div id="maxart-ping-out" class="maxart-preview"></div>';
 
 		if ( $conflict_n ) {
 			echo '<h2>تفاصيل تعارضات الروابط</h2><p class="description">صفحات موجودة مسبقاً بنفس رابط الدولة وليست مولَّدة بهذه الإضافة.</p><pre class="maxart-diag">';

@@ -2,9 +2,15 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.0.4 ==
+* AJAX hardening: clean JSON even if other plugins print notices, PHP fatals returned as readable errors, compact payload (identities only)
+* Polylang: plugin queries ignore the admin language filter (no missed/duplicated twins)
+* Real error details (HTTP code + server message) in Preview/Generate/Undo; Diagnostics "AJAX check"
+* Admin layout measured on the plugin container (tablet, desktop-mode phones, open admin sidebar); tables always scroll instead of clipping
 
 == 1.0.3 ==
 * Admin screens are mobile-friendly (tables become cards, large tap targets, full-width fields)

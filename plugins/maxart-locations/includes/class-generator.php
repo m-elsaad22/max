@@ -5,15 +5,90 @@ final class MaxArt_Locations_Generator {
 	public static function init(): void {
 		add_action( 'wp_ajax_maxart_preview_generate', array( __CLASS__, 'ajax_preview' ) );
 		add_action( 'wp_ajax_maxart_generate_batch', array( __CLASS__, 'ajax_generate_batch' ) );
+		add_action( 'wp_ajax_maxart_ping', array( __CLASS__, 'ajax_ping' ) );
+	}
+
+	/**
+	 * Keep AJAX replies clean JSON even when other plugins print notices,
+	 * and turn PHP fatals into a readable JSON error instead of an empty 500.
+	 */
+	public static function ajax_guard(): void {
+		if ( ! headers_sent() ) {
+			ob_start();
+		}
+		register_shutdown_function(
+			static function () {
+				$err = error_get_last();
+				if ( ! $err || ! in_array( $err['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR ), true ) ) {
+					return;
+				}
+				while ( ob_get_level() > 0 ) {
+					ob_end_clean();
+				}
+				if ( ! headers_sent() ) {
+					status_header( 200 );
+					header( 'Content-Type: application/json; charset=utf-8' );
+				}
+				echo wp_json_encode(
+					array(
+						'success' => false,
+						'data'    => array(
+							'message' => sprintf( 'خطأ PHP قاتل: %s (%s:%d)', $err['message'], basename( $err['file'] ), (int) $err['line'] ),
+						),
+					)
+				);
+			}
+		);
+	}
+
+	public static function send_clean( bool $success, array $data, int $status = 200 ): void {
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+		if ( $success ) {
+			wp_send_json_success( $data, $status );
+		}
+		wp_send_json_error( $data, $status );
+	}
+
+	public static function ajax_ping(): void {
+		self::ajax_guard();
+		self::require_cap();
+		if ( ! check_ajax_referer( 'maxart_preview', 'nonce', false ) ) {
+			self::send_clean( false, array( 'message' => 'انتهت صلاحية الصفحة. حدّث الصفحة (F5) ثم أعد المحاولة.' ), 403 );
+		}
+		$polylang_lang = function_exists( 'pll_current_language' ) ? (string) pll_current_language() : '';
+		self::send_clean(
+			true,
+			array(
+				'plugin_version'   => MAXART_LOCATIONS_VERSION,
+				'php'              => PHP_VERSION,
+				'memory_limit'     => ini_get( 'memory_limit' ),
+				'max_execution'    => ini_get( 'max_execution_time' ),
+				'polylang'         => function_exists( 'pll_languages_list' ),
+				'polylang_current' => $polylang_lang,
+				'countries'        => count( MaxArt_Locations_Taxonomy::get_countries() ),
+				'services'         => (int) wp_count_posts( 'services' )->publish,
+				'pages'            => self::count_pages(),
+			)
+		);
 	}
 
 	public static function ajax_preview(): void {
+		self::ajax_guard();
 		self::require_cap();
-		check_ajax_referer( 'maxart_preview', 'nonce' );
-		$plan = self::build_plan_from_request();
+		if ( ! check_ajax_referer( 'maxart_preview', 'nonce', false ) ) {
+			self::send_clean( false, array( 'message' => 'انتهت صلاحية الصفحة. حدّث الصفحة (F5) ثم أعد المحاولة.' ), 403 );
+		}
+		try {
+			$plan = self::build_plan_from_request();
+		} catch ( \Throwable $e ) {
+			self::send_clean( false, array( 'message' => 'تعذّر بناء المعاينة: ' . $e->getMessage() ), 500 );
+		}
 		$before = self::count_pages();
 		$after  = self::count_pages();
-		wp_send_json_success(
+		self::send_clean(
+			true,
 			array(
 				'read_only'         => true,
 				'writes'            => 0,
@@ -38,8 +113,11 @@ final class MaxArt_Locations_Generator {
 	}
 
 	public static function ajax_generate_batch(): void {
+		self::ajax_guard();
 		self::require_cap();
-		check_ajax_referer( 'maxart_generate', 'nonce' );
+		if ( ! check_ajax_referer( 'maxart_generate', 'nonce', false ) ) {
+			self::send_clean( false, array( 'message' => 'انتهت صلاحية الصفحة. حدّث الصفحة (F5) ثم أعد المحاولة.' ), 403 );
+		}
 
 		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : 'draft';
 		if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
@@ -48,18 +126,19 @@ final class MaxArt_Locations_Generator {
 		if ( 'publish' === $status ) {
 			$ack = isset( $_POST['publish_ack'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['publish_ack'] ) ) : '';
 			if ( '1' !== $ack ) {
-				wp_send_json_error( array( 'message' => 'يلزم تأكيد أنك تفهم أن الصفحات ستظهر للزوار.' ), 400 );
+				self::send_clean( false, array( 'message' => 'يلزم تأكيد أنك تفهم أن الصفحات ستظهر للزوار.' ), 400 );
 			}
 		}
 
 		$items_raw = isset( $_POST['items'] ) ? wp_unslash( $_POST['items'] ) : array();
 		if ( is_string( $items_raw ) ) {
 			$decoded = json_decode( $items_raw, true );
-			$items_raw = is_array( $decoded ) ? $decoded : array();
+			$items_raw = is_array( $decoded ) ? $decoded : array( $items_raw );
 		}
 		if ( ! is_array( $items_raw ) ) {
 			$items_raw = array();
 		}
+		$items_raw = array_map( array( __CLASS__, 'item_from_identity' ), $items_raw );
 
 		$create_parents = ! empty( $_POST['create_missing_parents'] );
 		$results = array(
@@ -72,12 +151,21 @@ final class MaxArt_Locations_Generator {
 			if ( ! is_array( $item ) ) {
 				continue;
 			}
-			$outcome = self::create_one( $item, $status, $create_parents );
-			$bucket  = $outcome['status'];
+			try {
+				$outcome = self::create_one( $item, $status, $create_parents );
+			} catch ( \Throwable $e ) {
+				$outcome = array(
+					'status'   => 'failed',
+					'identity' => (string) ( $item['identity'] ?? '' ),
+					'reason'   => 'خطأ: ' . $e->getMessage(),
+				);
+			}
+			$bucket = in_array( $outcome['status'], array( 'created', 'skipped', 'failed' ), true ) ? $outcome['status'] : 'failed';
 			$results[ $bucket ][] = $outcome;
 		}
 
-		wp_send_json_success(
+		self::send_clean(
+			true,
 			array(
 				'results' => $results,
 				'counts'  => array(
@@ -86,6 +174,30 @@ final class MaxArt_Locations_Generator {
 					'failed'  => count( $results['failed'] ),
 				),
 			)
+		);
+	}
+
+	/**
+	 * Accepts a compact identity string (type|country|city|service|lang) or a legacy item array.
+	 *
+	 * @param mixed $raw
+	 * @return array<string,mixed>
+	 */
+	private static function item_from_identity( $raw ): array {
+		if ( is_array( $raw ) ) {
+			return $raw;
+		}
+		$parts = explode( '|', (string) $raw );
+		if ( 5 !== count( $parts ) ) {
+			return array();
+		}
+		return array(
+			'type'       => $parts[0],
+			'country_id' => $parts[1],
+			'city_id'    => $parts[2],
+			'service_id' => $parts[3],
+			'lang'       => $parts[4],
+			'identity'   => (string) $raw,
 		);
 	}
 
@@ -303,6 +415,7 @@ final class MaxArt_Locations_Generator {
 				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
+				'lang'           => '',
 				'meta_query'     => array(
 					array(
 						'key'   => '_maxart_identity',
@@ -510,6 +623,7 @@ final class MaxArt_Locations_Generator {
 				'post_status'    => $statuses,
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
+				'lang'           => '',
 				'meta_key'       => '_maxart_generated',
 				'meta_value'     => '1',
 			)
@@ -519,7 +633,7 @@ final class MaxArt_Locations_Generator {
 
 	private static function require_cap(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => 'غير مسموح' ), 403 );
+			self::send_clean( false, array( 'message' => 'غير مسموح' ), 403 );
 		}
 	}
 }
