@@ -1,0 +1,163 @@
+/**
+ * Mobile-first styles for MAX ART generated location pages.
+ * Scoped to body.maxart-generated so other site pages stay untouched.
+ */
+
+body.maxart-generated {
+	overflow-x: hidden;
+}
+
+body.maxart-generated .maxart-page {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 720px;
+	margin: 0 auto;
+	padding: 16px 16px 48px;
+	line-height: 1.7;
+	font-size: 16px;
+	word-wrap: break-word;
+	overflow-wrap: anywhere;
+}
+
+body.maxart-generated.maxart-rtl .maxart-page {
+	direction: rtl;
+	text-align: right;
+}
+
+body.maxart-generated.maxart-ltr .maxart-page {
+	direction: ltr;
+	text-align: left;
+}
+
+body.maxart-generated .maxart-page *,
+body.maxart-generated .maxart-page *::before,
+body.maxart-generated .maxart-page *::after {
+	box-sizing: border-box;
+}
+
+body.maxart-generated .maxart-page h1 {
+	font-size: clamp(1.35rem, 4.5vw, 1.9rem);
+	line-height: 1.35;
+	margin: 0 0 1rem;
+}
+
+body.maxart-generated .maxart-page h2,
+body.maxart-generated .maxart-page h3 {
+	font-size: clamp(1.1rem, 3.5vw, 1.35rem);
+	line-height: 1.4;
+	margin: 1.5rem 0 0.75rem;
+}
+
+body.maxart-generated .maxart-page p,
+body.maxart-generated .maxart-page li {
+	font-size: 1rem;
+	line-height: 1.7;
+}
+
+body.maxart-generated .maxart-page img,
+body.maxart-generated .maxart-page video,
+body.maxart-generated .maxart-page iframe {
+	max-width: 100%;
+	height: auto;
+}
+
+body.maxart-generated .maxart-block {
+	margin: 1rem 0 1.25rem;
+	padding: 12px 0;
+}
+
+body.maxart-generated .maxart-intro {
+	margin: 0 0 1.25rem;
+}
+
+body.maxart-generated .maxart-list {
+	list-style: none;
+	margin: 0 0 1.5rem;
+	padding: 0;
+	display: grid;
+	gap: 10px;
+}
+
+body.maxart-generated .maxart-list li a {
+	display: block;
+	padding: 14px 16px;
+	min-height: 44px;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 10px;
+	text-decoration: none;
+	line-height: 1.4;
+}
+
+body.maxart-generated .maxart-list li a:hover,
+body.maxart-generated .maxart-list li a:focus {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Contact shortcode / common call buttons inside generated pages */
+body.maxart-generated .maxart-page a[href^="tel:"],
+body.maxart-generated .maxart-page a[href*="wa.me"],
+body.maxart-generated .maxart-page a[href*="whatsapp"],
+body.maxart-generated .--contact--post-call--buttons a,
+body.maxart-generated .--contact--post-call--buttons button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	padding: 12px 18px;
+	margin: 6px 0;
+	border-radius: 10px;
+	text-decoration: none;
+}
+
+body.maxart-generated .--contact--post-call--buttons {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+	margin: 1.25rem 0;
+}
+
+body.maxart-generated .--contact--post-call--buttons a,
+body.maxart-generated .--contact--post-call--buttons button {
+	width: 100%;
+}
+
+body.maxart-generated .maxart-page table {
+	display: block;
+	width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+body.maxart-generated .maxart-page pre {
+	white-space: pre-wrap;
+	overflow-x: auto;
+}
+
+@media (min-width: 768px) {
+	body.maxart-generated .maxart-page {
+		padding: 24px 20px 64px;
+	}
+
+	body.maxart-generated .--contact--post-call--buttons {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	body.maxart-generated .--contact--post-call--buttons a,
+	body.maxart-generated .--contact--post-call--buttons button {
+		width: auto;
+		min-width: 180px;
+	}
+}
+
+@media (max-width: 480px) {
+	body.maxart-generated .maxart-page {
+		padding: 12px 14px 40px;
+	}
+
+	body.maxart-generated .maxart-page h1 {
+		font-size: 1.3rem;
+	}
+}

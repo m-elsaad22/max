@@ -2,24 +2,33 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 0.2.1
+Stable tag: 1.0.4
 
-Manual country/city/service page manager for max-art-ae.com.
+Manual country/city/service page generator for max-art-ae.com.
 
-== Stage 2 ==
-* Admin menu: Services, Countries, Cities, Generator, Generated Pages, Settings
-* Hierarchical taxonomy `maxart_location` (does not modify KAYAN `cities`)
-* One-time seed of countries/cities (records only, no pages; Dibba omitted)
-* Generator Preview is read-only
-* English generation gate: services without English name are blocked in preview
-* kayan-i18n /en/ bridge ships DISABLED
+== 1.0.4 ==
+* AJAX hardening: clean JSON even if other plugins print notices, PHP fatals returned as readable errors, compact payload (identities only)
+* Polylang: plugin queries ignore the admin language filter (no missed/duplicated twins)
+* Real error details (HTTP code + server message) in Preview/Generate/Undo; Diagnostics "AJAX check"
+* Admin layout measured on the plugin container (tablet, desktop-mode phones, open admin sidebar); tables always scroll instead of clipping
 
-== Stage 3 safety (0.2.1) ==
-* Generator form autocomplete="off"
-* Generate disabled until Preview matches the exact current selection
-* Confirmation dialog re-reads status and lists language, status, page types, page count
-* Published requires checkbox: "I understand these pages will go live"
-* Page creation still not wired until you approve a Stage 3 generate build
+== 1.0.3 ==
+* Admin screens are mobile-friendly (tables become cards, large tap targets, full-width fields)
+* Services split into Company (title gets the word "شركة") and Person/Craftsman (no prefix); auto-detect + per-service override
+* Separate content template for craftsman services; settings for prefix/suffix and keyword list
 
-== Important ==
-Never auto-creates pages. Only the site owner clicks Generate.
+== 1.0.2 ==
+* Full Arabic admin UI with section explanations for every screen
+* Arabic labels for settings, generator, diagnostics, undo, and service meta box
+
+== 1.0.1 ==
+* Mobile-first front CSS for all generated pages (readable type, tap targets, no horizontal scroll)
+* Content wrapper `.maxart-page` + RTL/LTR awareness on phone and desktop
+
+== 1.0.0 ==
+* Generator with AJAX batches, progress, retry, skip existing, final report
+* Templates + dynamic city/country lists + [post_call] / [post-call]
+* Generated Pages management, Rank Math SEO hooks, hreflang when both published
+* Settings toggle for /en/ bridge (default OFF)
+* Diagnostics screen and Undo (generated pages only)
+* Safety: Draft default, Published ack, confirm dialog, Preview gate, autocomplete off
