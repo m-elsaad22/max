@@ -82,7 +82,9 @@ final class MaxArt_Locations_Generator {
 		}
 		$create_parents = ! empty( $_POST['create_missing_parents'] );
 		$items          = self::items_to_create( $plan, $create_parents );
-		if ( ! $items ) {
+		$totals         = is_array( $plan['totals'] ?? null ) ? $plan['totals'] : array();
+		$planned        = (int) ( $totals['create'] ?? count( $items ) );
+		if ( $planned < 1 && ! $items ) {
 			$reason = self::empty_plan_reason( $plan );
 			self::record_attempt(
 				array(
@@ -109,13 +111,19 @@ final class MaxArt_Locations_Generator {
 		set_transient(
 			self::job_transient_key(),
 			array(
-				'items'          => $items,
+				'selection'      => $selection,
+				'offset'         => 0,
 				'status'         => $status,
 				'create_parents' => $create_parents,
 				'results'        => array(
 					'created' => array(),
 					'skipped' => array(),
 					'failed'  => array(),
+				),
+				'counts'         => array(
+					'created' => 0,
+					'skipped' => 0,
+					'failed'  => 0,
 				),
 			),
 			HOUR_IN_SECONDS
@@ -200,8 +208,31 @@ final class MaxArt_Locations_Generator {
 	public static function selection_from_request(): array {
 		$countries = isset( $_POST['countries'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['countries'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$cities    = isset( $_POST['cities'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['cities'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$all_places = isset( $_POST['all_places'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['all_places'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		foreach ( $all_places as $country_id ) {
+			foreach ( MaxArt_Locations_Taxonomy::get_descendants( (int) $country_id ) as $place ) {
+				$cities[] = (int) $place->term_id;
+			}
+			$countries[] = (int) $country_id;
+		}
+		$cities    = array_values( array_unique( array_filter( array_map( 'intval', $cities ) ) ) );
 		$countries = self::expand_countries_from_cities( $countries, $cities );
 		$services  = isset( $_POST['services'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['services'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! empty( $_POST['all_services'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$services = array_map(
+				'intval',
+				get_posts(
+					array(
+						'post_type'      => 'services',
+						'post_status'    => 'publish',
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+						'orderby'        => 'ID',
+						'order'          => 'ASC',
+					)
+				)
+			);
+		}
 		$types     = isset( $_POST['types'] ) ? array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['types'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$lang      = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( (string) $_POST['lang'] ) ) : 'ar'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ! in_array( $lang, array( 'ar', 'en', 'both' ), true ) ) {
@@ -287,7 +318,7 @@ final class MaxArt_Locations_Generator {
 
 	private static function process_form_job(): void {
 		$job = get_transient( self::job_transient_key() );
-		if ( ! is_array( $job ) || empty( $job['items'] ) || ! is_array( $job['items'] ) ) {
+		if ( ! is_array( $job ) || empty( $job['selection'] ) || ! is_array( $job['selection'] ) ) {
 			self::redirect_generator( 'need_preview' );
 		}
 
@@ -298,11 +329,13 @@ final class MaxArt_Locations_Generator {
 		$status         = in_array( (string) ( $job['status'] ?? '' ), array( 'draft', 'publish' ), true ) ? (string) $job['status'] : 'draft';
 		$create_parents = ! empty( $job['create_parents'] );
 		$results        = is_array( $job['results'] ?? null ) ? $job['results'] : array( 'created' => array(), 'skipped' => array(), 'failed' => array() );
+		$counts         = is_array( $job['counts'] ?? null ) ? $job['counts'] : array( 'created' => 0, 'skipped' => 0, 'failed' => 0 );
 		$chunk          = (int) MaxArt_Locations_Settings::get( 'batch_size', 5 );
-		$chunk          = max( 1, min( 10, $chunk ) );
-		$batch          = array_splice( $job['items'], 0, $chunk );
+		$chunk          = max( 1, min( 40, $chunk ) );
+		$offset         = (int) ( $job['offset'] ?? 0 );
+		$batch          = self::selection_batch( $job['selection'], $offset, $chunk, $create_parents );
 
-		foreach ( $batch as $item ) {
+		foreach ( $batch['items'] as $item ) {
 			if ( ! is_array( $item ) ) {
 				continue;
 			}
@@ -316,15 +349,21 @@ final class MaxArt_Locations_Generator {
 					'reason'   => 'خطأ: ' . $e->getMessage(),
 				);
 			}
-			$bucket              = in_array( $outcome['status'] ?? '', array( 'created', 'skipped', 'failed' ), true ) ? $outcome['status'] : 'failed';
-			$results[ $bucket ][] = $outcome;
+			$bucket = in_array( $outcome['status'] ?? '', array( 'created', 'skipped', 'failed' ), true ) ? $outcome['status'] : 'failed';
+			$counts[ $bucket ] = (int) ( $counts[ $bucket ] ?? 0 ) + 1;
+			if ( count( $results[ $bucket ] ) < 40 ) {
+				$results[ $bucket ][] = $outcome;
+			}
 		}
 
-		if ( ! empty( $job['items'] ) ) {
+		if ( empty( $batch['done'] ) ) {
+			$job['offset']  = (int) $batch['next_offset'];
 			$job['results'] = $results;
+			$job['counts']  = $counts;
 			set_transient( self::job_transient_key(), $job, HOUR_IN_SECONDS );
 			self::redirect_generator( 'continue' );
 		}
+		$results['counts'] = $counts;
 
 		delete_transient( self::job_transient_key() );
 		delete_transient( self::preview_transient_key() );
@@ -335,8 +374,8 @@ final class MaxArt_Locations_Generator {
 				'do'      => 'generate',
 				'result'  => 'generated',
 				'message' => 'انتهى التوليد.',
-				'created' => count( $results['created'] ),
-				'failed'  => count( $results['failed'] ),
+				'created' => (int) ( $results['counts']['created'] ?? count( $results['created'] ) ),
+				'failed'  => (int) ( $results['counts']['failed'] ?? count( $results['failed'] ) ),
 			)
 		);
 		self::redirect_generator( 'generated' );
@@ -557,15 +596,12 @@ final class MaxArt_Locations_Generator {
 
 	/** @return array{create:list<array<string,mixed>>,skip:list<array<string,mixed>>,blocked:list<array<string,mixed>>,conflicts:list<array<string,mixed>>,missing_parents:list<array<string,mixed>>} */
 	public static function build_plan_from_request(): array {
-		$countries = isset( $_POST['countries'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['countries'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$cities    = isset( $_POST['cities'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['cities'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$services  = isset( $_POST['services'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['services'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$types     = isset( $_POST['types'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['types'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$lang      = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( (string) $_POST['lang'] ) ) : 'ar'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		if ( ! in_array( $lang, array( 'ar', 'en', 'both' ), true ) ) {
-			$lang = 'ar';
-		}
-		$countries = self::expand_countries_from_cities( $countries, $cities );
+		$selection = self::selection_from_request();
+		$countries = $selection['countries'];
+		$cities    = $selection['cities'];
+		$services  = $selection['services'];
+		$types     = $selection['types'];
+		$lang      = $selection['lang'];
 		$langs     = 'both' === $lang ? array( 'ar', 'en' ) : array( $lang );
 		$plan      = self::build_plan( $countries, $cities, $services, $types, $langs );
 		$plan['selection'] = array(
@@ -590,8 +626,11 @@ final class MaxArt_Locations_Generator {
 		$country_ids = array_values( array_unique( array_filter( array_map( 'intval', $country_ids ) ) ) );
 		foreach ( $city_ids as $city_id ) {
 			$city = get_term( (int) $city_id, MaxArt_Locations_Taxonomy::TAXONOMY );
-			if ( $city instanceof WP_Term && (int) $city->parent > 0 ) {
-				$country_ids[] = (int) $city->parent;
+			if ( $city instanceof WP_Term ) {
+				$country = MaxArt_Locations_Taxonomy::root_country( $city );
+				if ( $country instanceof WP_Term ) {
+					$country_ids[] = (int) $country->term_id;
+				}
 			}
 		}
 		$country_ids = array_values( array_unique( array_filter( $country_ids ) ) );
@@ -616,14 +655,11 @@ final class MaxArt_Locations_Generator {
 		if ( ! $types ) {
 			return 'لم يُحدد أي نوع صفحة. فعّل صفحة الدولة أو المدينة أو الخدمة ثم أعد المعاينة.';
 		}
-		if ( in_array( 'service', $types, true ) && $cities < 1 ) {
-			return 'صفحات الخدمة تحتاج مدينة. حدّد مدينة ثم أعد المعاينة.';
-		}
 		if ( in_array( 'service', $types, true ) && $services < 1 && ! in_array( 'country', $types, true ) && ! in_array( 'city', $types, true ) ) {
 			return 'حدّد خدمة واحدة على الأقل لإنشاء صفحات الخدمة.';
 		}
-		if ( ( in_array( 'city', $types, true ) || in_array( 'service', $types, true ) ) && $cities < 1 ) {
-			return 'حدّدت الدولة فقط. صفحات المدينة والخدمة تحتاج اختيار مدينة.';
+		if ( in_array( 'city', $types, true ) && $cities < 1 ) {
+			return 'صفحات المنطقة والمدينة والحي تحتاج اختيار موقع. حدّد مكاناً واحداً على الأقل.';
 		}
 		return 'التحديد الحالي لم ينتج أي صفحة. راجع الدولة والمدينة ونوع الصفحة ثم أعد المعاينة.';
 	}
@@ -657,11 +693,39 @@ final class MaxArt_Locations_Generator {
 				if ( in_array( 'country', $types, true ) ) {
 					self::push_item( $create, $skip, $blocked, $conflicts, $queued, 'country', $lang, $country, null, null );
 				}
+				$country_places = array();
 				foreach ( $city_ids as $city_id ) {
 					$city = get_term( $city_id, MaxArt_Locations_Taxonomy::TAXONOMY );
-					if ( ! $city instanceof WP_Term || (int) $city->parent !== (int) $country->term_id ) {
+					if ( ! $city instanceof WP_Term ) {
 						continue;
 					}
+					$root = MaxArt_Locations_Taxonomy::root_country( $city );
+					if ( ! $root instanceof WP_Term || (int) $root->term_id !== (int) $country->term_id ) {
+						continue;
+					}
+					$country_places[] = $city;
+				}
+				if ( in_array( 'service', $types, true ) && ! $country_places ) {
+					foreach ( $service_ids as $service_id ) {
+						$service = get_post( $service_id );
+						if ( ! $service || 'services' !== $service->post_type ) {
+							continue;
+						}
+						if ( 'en' === $lang && ! MaxArt_Locations_En_Gate::service_allows_english( (int) $service->ID ) ) {
+							$blocked[] = array(
+								'type'     => 'service',
+								'lang'     => 'en',
+								'url'      => self::public_url( 'en', $country->slug, '', $service->post_name ),
+								'identity' => self::identity( 'service', 'en', (int) $country->term_id, 0, (int) $service->ID ),
+								'reason'   => 'الخدمة بلا اسم إنجليزي: ' . $service->post_title,
+							);
+							continue;
+						}
+						self::push_item( $create, $skip, $blocked, $conflicts, $queued, 'service', $lang, $country, null, $service );
+					}
+				}
+				foreach ( $country_places as $city ) {
+					$city_id = (int) $city->term_id;
 					if ( in_array( 'city', $types, true ) ) {
 						$item = self::make_item( 'city', $lang, $country, $city, null );
 						$existing = self::find_by_identity( $item['identity'] );
@@ -735,13 +799,27 @@ final class MaxArt_Locations_Generator {
 			$unique_missing[] = $row;
 		}
 
-		return array(
+		$plan = array(
 			'create'          => array_values( $create ),
 			'skip'            => $skip,
 			'blocked'         => $blocked,
 			'conflicts'       => $conflicts,
 			'missing_parents' => $unique_missing,
 		);
+		$plan['totals'] = array(
+			'create'          => count( $plan['create'] ),
+			'skip'            => count( $plan['skip'] ),
+			'blocked'         => count( $plan['blocked'] ),
+			'conflicts'       => count( $plan['conflicts'] ),
+			'missing_parents' => count( $plan['missing_parents'] ),
+		);
+		foreach ( array( 'create', 'skip', 'blocked', 'conflicts', 'missing_parents' ) as $bucket ) {
+			if ( count( $plan[ $bucket ] ) > 40 ) {
+				$plan[ $bucket ] = array_slice( $plan[ $bucket ], 0, 40 );
+				$plan['truncated'] = true;
+			}
+		}
+		return $plan;
 	}
 
 	/**
@@ -779,6 +857,7 @@ final class MaxArt_Locations_Generator {
 		$service_id = $service ? (int) $service->ID : 0;
 		$service_slug = $service ? $service->post_name : '';
 		$city_slug = $city ? $city->slug : '';
+		$path      = $city ? MaxArt_Locations_Taxonomy::slug_path( $city ) : array( $country->slug );
 		$ctx = array(
 			'type'    => $type,
 			'lang'    => $lang,
@@ -795,11 +874,29 @@ final class MaxArt_Locations_Generator {
 			'country_slug'        => $country->slug,
 			'city_slug'           => $city_slug,
 			'service_slug'        => $service_slug,
+			'path'                => $path,
 			'identity'            => self::identity( $type, $lang, (int) $country->term_id, $city_id, $service_id ),
-			'url'                 => self::public_url( $lang, $country->slug, $city_slug, $service_slug ),
+			'url'                 => self::public_url_path( $lang, $path, 'service' === $type ? $service_slug : '' ),
 			'url_parent_country'  => self::public_url( $lang, $country->slug, '', '' ),
 			'title'               => MaxArt_Locations_Content::build_page_title( $ctx ),
 		);
+	}
+
+	/** @param list<string> $path */
+	public static function public_url_path( string $lang, array $path, string $service_slug = '' ): string {
+		$parts = array();
+		if ( 'en' === $lang ) {
+			$parts[] = 'en';
+		}
+		foreach ( $path as $slug ) {
+			if ( '' !== $slug ) {
+				$parts[] = $slug;
+			}
+		}
+		if ( '' !== $service_slug ) {
+			$parts[] = $service_slug;
+		}
+		return home_url( '/' . implode( '/', $parts ) . '/' );
 	}
 
 	public static function identity( string $type, string $lang, int $country_id, int $city_id, int $service_id ): string {
@@ -821,34 +918,59 @@ final class MaxArt_Locations_Generator {
 		return home_url( '/' . implode( '/', $parts ) . '/' );
 	}
 
+	/** @var array<string,int>|null */
+	private static $identity_cache = null;
+
 	public static function find_by_identity( string $identity ): int {
-		$q = new WP_Query(
-			array(
-				'post_type'      => 'page',
-				'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
-				'posts_per_page' => 1,
-				'fields'         => 'ids',
-				'lang'           => '',
-				'meta_query'     => array(
-					array(
-						'key'   => '_maxart_identity',
-						'value' => $identity,
+		if ( null === self::$identity_cache ) {
+			self::$identity_cache = array();
+			$q = new WP_Query(
+				array(
+					'post_type'              => 'page',
+					'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+					'posts_per_page'         => -1,
+					'fields'                 => 'ids',
+					'lang'                   => '',
+					'no_found_rows'          => true,
+					'update_post_term_cache' => false,
+					'meta_query'             => array(
+						array(
+							'key'   => '_maxart_generated',
+							'value' => '1',
+						),
 					),
-				),
-			)
-		);
-		return $q->posts ? (int) $q->posts[0] : 0;
+				)
+			);
+			foreach ( $q->posts as $page_id ) {
+				$key = (string) get_post_meta( (int) $page_id, '_maxart_identity', true );
+				if ( '' !== $key ) {
+					self::$identity_cache[ $key ] = (int) $page_id;
+				}
+			}
+		}
+		if ( isset( self::$identity_cache[ $identity ] ) ) {
+			return (int) self::$identity_cache[ $identity ];
+		}
+		return 0;
+	}
+
+	public static function remember_identity( string $identity, int $page_id ): void {
+		if ( null === self::$identity_cache ) {
+			self::$identity_cache = array();
+		}
+		self::$identity_cache[ $identity ] = $page_id;
 	}
 
 	/** @param array<string,mixed> $item */
 	private static function path_conflict( array $item ): string {
-		$path = $item['country_slug'];
-		if ( ! empty( $item['city_slug'] ) ) {
-			$path .= '/' . $item['city_slug'];
+		$path_parts = isset( $item['path'] ) && is_array( $item['path'] ) ? $item['path'] : array( (string) ( $item['country_slug'] ?? '' ) );
+		if ( empty( $item['path'] ) && ! empty( $item['city_slug'] ) ) {
+			$path_parts[] = (string) $item['city_slug'];
 		}
 		if ( ! empty( $item['service_slug'] ) ) {
-			$path .= '/' . $item['service_slug'];
+			$path_parts[] = (string) $item['service_slug'];
 		}
+		$path = implode( '/', array_filter( array_map( 'strval', $path_parts ) ) );
 		$page = get_page_by_path( $path );
 		if ( $page instanceof WP_Post ) {
 			if ( '1' === (string) get_post_meta( $page->ID, '_maxart_generated', true ) ) {
@@ -889,8 +1011,11 @@ final class MaxArt_Locations_Generator {
 		}
 		$city = $city_id ? get_term( $city_id, MaxArt_Locations_Taxonomy::TAXONOMY ) : null;
 		$service = $service_id ? get_post( $service_id ) : null;
-		if ( in_array( $type, array( 'city', 'service' ), true ) && ! $city instanceof WP_Term ) {
-			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'المدينة غير موجودة' );
+		if ( 'city' === $type && ! $city instanceof WP_Term ) {
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الموقع غير موجود' );
+		}
+		if ( 'service' === $type && $city_id && ! $city instanceof WP_Term ) {
+			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الموقع غير موجود' );
 		}
 		if ( 'service' === $type && ( ! $service || 'services' !== $service->post_type ) ) {
 			return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'الخدمة غير موجودة' );
@@ -900,52 +1025,35 @@ final class MaxArt_Locations_Generator {
 		}
 
 		$parent_id = 0;
-		if ( 'city' === $type || 'service' === $type ) {
-			$country_page = self::find_by_identity( self::identity( 'country', $lang, $country_id, 0, 0 ) );
-			if ( ! $country_page && $create_missing_parents ) {
-				$parent_create = self::create_one(
-					array(
-						'type'       => 'country',
-						'lang'       => $lang,
-						'country_id' => $country_id,
-						'city_id'    => 0,
-						'service_id' => 0,
-					),
-					$status,
-					false
-				);
-				if ( 'created' === $parent_create['status'] || 'skipped' === $parent_create['status'] ) {
-					$country_page = (int) ( $parent_create['page_id'] ?? 0 );
-				}
+		if ( 'country' !== $type ) {
+			$country_page = self::ensure_location_page( 'country', $lang, $country_id, 0, $status, $create_missing_parents );
+			if ( ! $country_page ) {
+				return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة الدولة الأب ناقصة' );
 			}
-			if ( 'city' === $type ) {
-				$parent_id = $country_page ?: 0;
-				if ( ! $parent_id ) {
-					return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة الدولة الأب ناقصة' );
+			$parent_id = $country_page;
+			if ( $city instanceof WP_Term ) {
+				$chain = MaxArt_Locations_Taxonomy::chain_from_country( $city );
+				$place_parent = $country_page;
+				foreach ( $chain as $place ) {
+					$is_target = (int) $place->term_id === (int) $city->term_id;
+					if ( 'city' === $type && $is_target ) {
+						$parent_id = $place_parent;
+						break;
+					}
+					$place_page = self::ensure_location_page( 'city', $lang, $country_id, (int) $place->term_id, $status, $create_missing_parents || 'service' === $type && $create_missing_parents );
+					if ( ! $place_page && ( 'service' === $type || ! $is_target ) ) {
+						if ( ! $create_missing_parents ) {
+							return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة الموقع الأب ناقصة' );
+						}
+					}
+					if ( ! $place_page ) {
+						return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة الموقع الأب ناقصة' );
+					}
+					$place_parent = $place_page;
+					if ( 'service' === $type && $is_target ) {
+						$parent_id = $place_page;
+					}
 				}
-			}
-		}
-		if ( 'service' === $type ) {
-			$city_page = self::find_by_identity( self::identity( 'city', $lang, $country_id, $city_id, 0 ) );
-			if ( ! $city_page && $create_missing_parents ) {
-				$city_create = self::create_one(
-					array(
-						'type'       => 'city',
-						'lang'       => $lang,
-						'country_id' => $country_id,
-						'city_id'    => $city_id,
-						'service_id' => 0,
-					),
-					$status,
-					true
-				);
-				if ( 'created' === $city_create['status'] || 'skipped' === $city_create['status'] ) {
-					$city_page = (int) ( $city_create['page_id'] ?? 0 );
-				}
-			}
-			$parent_id = $city_page ?: 0;
-			if ( ! $parent_id ) {
-				return array( 'status' => 'failed', 'identity' => $identity, 'reason' => 'صفحة المدينة الأب ناقصة' );
 			}
 		}
 
@@ -983,6 +1091,7 @@ final class MaxArt_Locations_Generator {
 		update_post_meta( $page_id, '_maxart_city_id', (string) $city_id );
 		update_post_meta( $page_id, '_maxart_service_id', (string) $service_id );
 		update_post_meta( $page_id, '_maxart_identity', $identity );
+		self::remember_identity( $identity, $page_id );
 		update_post_meta( $page_id, '_maxart_noindex', '0' );
 
 		if ( function_exists( 'pll_set_post_language' ) ) {
@@ -1012,6 +1121,120 @@ final class MaxArt_Locations_Generator {
 			'edit'     => get_edit_post_link( $page_id, 'raw' ) ?: '',
 			'view'     => get_permalink( $page_id ) ?: '',
 		);
+	}
+
+	private static function ensure_location_page( string $type, string $lang, int $country_id, int $city_id, string $status, bool $create_missing_parents ): int {
+		$identity = self::identity( $type, $lang, $country_id, $city_id, 0 );
+		$existing = self::find_by_identity( $identity );
+		if ( $existing ) {
+			return $existing;
+		}
+		if ( ! $create_missing_parents ) {
+			return 0;
+		}
+		$result = self::create_one(
+			array(
+				'type'       => $type,
+				'lang'       => $lang,
+				'country_id' => $country_id,
+				'city_id'    => $city_id,
+				'service_id' => 0,
+			),
+			$status,
+			true
+		);
+		return (int) ( $result['page_id'] ?? 0 );
+	}
+
+	/**
+	 * @param array<string,mixed> $selection
+	 * @return array{items:list<array<string,mixed>>,next_offset:int,done:bool}
+	 */
+	private static function selection_batch( array $selection, int $offset, int $limit, bool $create_parents ): array {
+		unset( $create_parents );
+		$items = array();
+		$index = 0;
+		$done  = true;
+		foreach ( self::iterate_selection_items( $selection ) as $item ) {
+			if ( $index < $offset ) {
+				++$index;
+				continue;
+			}
+			$items[] = $item;
+			++$index;
+			if ( count( $items ) >= $limit ) {
+				$done = false;
+				break;
+			}
+		}
+		return array(
+			'items'       => $items,
+			'next_offset' => $index,
+			'done'        => $done,
+		);
+	}
+
+	/**
+	 * @param array<string,mixed> $selection
+	 * @return \Generator<int,array<string,mixed>>
+	 */
+	private static function iterate_selection_items( array $selection ): \Generator {
+		$country_ids = array_map( 'intval', (array) ( $selection['countries'] ?? array() ) );
+		$city_ids    = array_map( 'intval', (array) ( $selection['cities'] ?? array() ) );
+		$service_ids = array_map( 'intval', (array) ( $selection['services'] ?? array() ) );
+		$types       = array_map( 'strval', (array) ( $selection['types'] ?? array() ) );
+		$lang        = (string) ( $selection['lang'] ?? 'ar' );
+		$langs       = 'both' === $lang ? array( 'ar', 'en' ) : array( $lang );
+		foreach ( $langs as $one_lang ) {
+			foreach ( $country_ids as $country_id ) {
+				$country = get_term( $country_id, MaxArt_Locations_Taxonomy::TAXONOMY );
+				if ( ! $country instanceof WP_Term || (int) $country->parent !== 0 ) {
+					continue;
+				}
+				if ( in_array( 'country', $types, true ) ) {
+					yield self::make_item( 'country', $one_lang, $country, null, null );
+				}
+				$places = array();
+				foreach ( $city_ids as $city_id ) {
+					$place = get_term( $city_id, MaxArt_Locations_Taxonomy::TAXONOMY );
+					if ( ! $place instanceof WP_Term ) {
+						continue;
+					}
+					$root = MaxArt_Locations_Taxonomy::root_country( $place );
+					if ( $root instanceof WP_Term && (int) $root->term_id === (int) $country->term_id ) {
+						$places[] = $place;
+					}
+				}
+				if ( in_array( 'service', $types, true ) && ! $places ) {
+					foreach ( $service_ids as $service_id ) {
+						$service = get_post( $service_id );
+						if ( $service && 'services' === $service->post_type ) {
+							if ( 'en' === $one_lang && ! MaxArt_Locations_En_Gate::service_allows_english( (int) $service->ID ) ) {
+								continue;
+							}
+							yield self::make_item( 'service', $one_lang, $country, null, $service );
+						}
+					}
+				}
+				foreach ( $places as $place ) {
+					if ( in_array( 'city', $types, true ) ) {
+						yield self::make_item( 'city', $one_lang, $country, $place, null );
+					}
+					if ( in_array( 'service', $types, true ) ) {
+						foreach ( $service_ids as $service_id ) {
+							$service = get_post( $service_id );
+							if ( ! $service || 'services' !== $service->post_type ) {
+								continue;
+							}
+							if ( 'en' === $one_lang && ! MaxArt_Locations_En_Gate::service_allows_english( (int) $service->ID ) ) {
+								continue;
+							}
+							yield self::make_item( 'service', $one_lang, $country, $place, $service );
+						}
+					}
+				}
+			}
+		}
 	}
 
 	public static function count_pages(): int {

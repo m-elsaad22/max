@@ -37,6 +37,7 @@ final class MaxArt_Locations_Shortcodes {
 		if ( 'city' !== (string) get_post_meta( $page_id, '_maxart_type', true ) ) {
 			return '';
 		}
+		// Place pages at region, city, neighborhood, and area levels share this list.
 		$lang = (string) get_post_meta( $page_id, '_maxart_lang', true );
 		$country_id = absint( get_post_meta( $page_id, '_maxart_country_id', true ) );
 		$city_id = absint( get_post_meta( $page_id, '_maxart_city_id', true ) );
@@ -44,7 +45,7 @@ final class MaxArt_Locations_Shortcodes {
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'publish',
-				'posts_per_page' => 100,
+				'posts_per_page' => 500,
 				'orderby'        => 'title',
 				'order'          => 'ASC',
 				'meta_query'     => array(
@@ -87,7 +88,7 @@ final class MaxArt_Locations_Shortcodes {
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'publish',
-				'posts_per_page' => 100,
+				'posts_per_page' => 500,
 				'orderby'        => 'title',
 				'order'          => 'ASC',
 				'meta_query'     => array(

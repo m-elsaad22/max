@@ -2,13 +2,10 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Hierarchical location taxonomy for countries (parent=0) and cities (child).
+ * Hierarchical location taxonomy:
+ * country → region/governorate → city → area/neighborhood.
  *
- * Justification (no custom tables): WordPress term hierarchy already models
- * country→city by parent term_id, supports term meta for AR/EN fields, and
- * keeps admin CRUD simple. We deliberately do NOT touch KAYAN's `cities`
- * taxonomy. public/rewrite are off so this taxonomy never owns front URLs —
- * generated Pages will own /{country}/{city}/… in later stages.
+ * Public/rewrite stay off so generated Pages own the front URLs.
  */
 final class MaxArt_Locations_Taxonomy {
 	public const TAXONOMY = 'maxart_location';
@@ -27,7 +24,7 @@ final class MaxArt_Locations_Taxonomy {
 					'singular_name' => 'Location',
 					'search_items'  => 'Search locations',
 					'all_items'     => 'All locations',
-					'parent_item'   => 'Parent country',
+					'parent_item'   => 'Parent location',
 					'edit_item'     => 'Edit location',
 					'add_new_item'  => 'Add location',
 					'menu_name'     => 'Locations',
@@ -58,13 +55,18 @@ final class MaxArt_Locations_Taxonomy {
 	}
 
 	public static function get_cities( int $country_id, array $args = array() ): array {
-		if ( $country_id < 1 ) {
+		return self::get_children( $country_id, $args );
+	}
+
+	/** @return list<WP_Term> */
+	public static function get_children( int $parent_id, array $args = array() ): array {
+		if ( $parent_id < 1 ) {
 			return array();
 		}
 		$defaults = array(
 			'taxonomy'   => self::TAXONOMY,
 			'hide_empty' => false,
-			'parent'     => $country_id,
+			'parent'     => $parent_id,
 			'orderby'    => 'name',
 			'order'      => 'ASC',
 		);
@@ -72,8 +74,89 @@ final class MaxArt_Locations_Taxonomy {
 		return is_array( $terms ) ? $terms : array();
 	}
 
+	/** @return list<WP_Term> */
+	public static function get_descendants( int $parent_id ): array {
+		$out = array();
+		foreach ( self::get_children( $parent_id ) as $child ) {
+			$out[] = $child;
+			foreach ( self::get_descendants( (int) $child->term_id ) as $grand ) {
+				$out[] = $grand;
+			}
+		}
+		return $out;
+	}
+
 	public static function is_country( WP_Term $term ): bool {
 		return (int) $term->parent === 0;
+	}
+
+	public static function kind( WP_Term $term ): string {
+		if ( self::is_country( $term ) ) {
+			return 'country';
+		}
+		$kind = self::meta_get( (int) $term->term_id, 'maxart_kind' );
+		$allowed = array( 'region', 'governorate', 'city', 'area', 'neighborhood' );
+		return in_array( $kind, $allowed, true ) ? $kind : 'city';
+	}
+
+	public static function kind_label( string $kind ): string {
+		$map = array(
+			'country'      => 'دولة',
+			'region'       => 'منطقة',
+			'governorate'  => 'محافظة',
+			'city'         => 'مدينة',
+			'area'         => 'منطقة فرعية',
+			'neighborhood' => 'حي',
+		);
+		return $map[ $kind ] ?? $kind;
+	}
+
+	public static function root_country( WP_Term $term ): ?WP_Term {
+		$guard = 0;
+		$current = $term;
+		while ( $current instanceof WP_Term && (int) $current->parent !== 0 && $guard < 12 ) {
+			$parent = get_term( (int) $current->parent, self::TAXONOMY );
+			if ( ! $parent instanceof WP_Term ) {
+				return null;
+			}
+			$current = $parent;
+			++$guard;
+		}
+		return ( $current instanceof WP_Term && (int) $current->parent === 0 ) ? $current : null;
+	}
+
+	/**
+	 * Ancestors from the first child of the country down to this term.
+	 *
+	 * @return list<WP_Term>
+	 */
+	public static function chain_from_country( WP_Term $term ): array {
+		$chain = array();
+		$guard = 0;
+		$current = $term;
+		while ( $current instanceof WP_Term && (int) $current->parent !== 0 && $guard < 12 ) {
+			array_unshift( $chain, $current );
+			$parent = get_term( (int) $current->parent, self::TAXONOMY );
+			if ( ! $parent instanceof WP_Term ) {
+				break;
+			}
+			$current = $parent;
+			++$guard;
+		}
+		return $chain;
+	}
+
+	/** @return list<string> */
+	public static function slug_path( WP_Term $place ): array {
+		$country = self::root_country( $place );
+		$slugs = array();
+		if ( $country instanceof WP_Term ) {
+			$slugs[] = $country->slug;
+		}
+		foreach ( self::chain_from_country( $place ) as $term ) {
+			$slugs[] = $term->slug;
+		}
+		return $slugs;
 	}
 
 	public static function meta_get( int $term_id, string $key, string $default = '' ): string {
@@ -85,10 +168,6 @@ final class MaxArt_Locations_Taxonomy {
 		update_term_meta( $term_id, $key, $value );
 	}
 
-	/**
-	 * Count generated pages that depend on a location term.
-	 * Stage 2: always 0 until Stage 3 creates pages with this meta.
-	 */
 	public static function dependent_page_count( int $term_id ): int {
 		$q = new WP_Query(
 			array(

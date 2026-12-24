@@ -146,6 +146,14 @@
   }
 
   function submitNative(action) {
+    $('.maxart-all-places').each(function () {
+      if (!this.disabled) {
+        $('.maxart-city-cb[data-country="' + this.value + '"]').prop('disabled', true);
+      }
+    });
+    if (!$('#maxart-all-services').prop('disabled')) {
+      $('input[name="services[]"]').prop('disabled', true);
+    }
     $('#maxart-do').val(action);
     $('#maxart-run-preview, #maxart-run-generate').removeAttr('name');
     $('#maxart-generator-form').off('submit.maxart');
@@ -305,6 +313,7 @@
         var country = String($(this).data('country'));
         $('.maxart-city-cb[data-country="' + country + '"]').prop('checked', true);
         $('.maxart-country-toggle[data-country="' + country + '"]').prop('checked', true);
+        $('.maxart-all-places[value="' + country + '"]').prop('disabled', false);
         refreshGenerateAvailability();
       });
       $('.maxart-city-cb').on('change', function () {
@@ -313,16 +322,37 @@
         }
       });
       $('.maxart-clear-cities').on('click', function () {
-        $('.maxart-city-cb[data-country="' + $(this).data('country') + '"]').prop('checked', false);
+        var country = String($(this).data('country'));
+        $('.maxart-city-cb[data-country="' + country + '"]').prop('checked', false);
+        $('.maxart-all-places[value="' + country + '"]').prop('disabled', true);
         refreshGenerateAvailability();
+      });
+      $('.maxart-city-cb').on('change', function () {
+        var country = String($(this).data('country'));
+        var total = $('.maxart-city-cb[data-country="' + country + '"]').length;
+        var checked = $('.maxart-city-cb[data-country="' + country + '"]:checked').length;
+        $('.maxart-all-places[value="' + country + '"]').prop('disabled', !(total && total === checked));
       });
       $('#maxart-select-services').on('click', function () {
         $('input[name="services[]"]').prop('checked', true);
+        $('#maxart-all-services').prop('disabled', false);
         refreshGenerateAvailability();
       });
       $('#maxart-clear-services').on('click', function () {
         $('input[name="services[]"]').prop('checked', false);
+        $('#maxart-all-services').prop('disabled', true);
         refreshGenerateAvailability();
+      });
+      $('#maxart-place-search').on('input', function () {
+        var q = String($(this).val() || '').toLowerCase();
+        $('.maxart-place').each(function () {
+          var title = String($(this).data('title') || '');
+          var match = !q || title.indexOf(q) !== -1;
+          $(this).toggle(match || $(this).find('.maxart-place').filter(function () {
+            return String($(this).data('title') || '').indexOf(q) !== -1;
+          }).length > 0);
+          if (q && match) $(this).parents('details').prop('open', true);
+        });
       });
       $('.maxart-select-kind').on('click', function () {
         $('.maxart-service[data-kind="' + $(this).data('kind') + '"] input[type=checkbox]').prop('checked', true);

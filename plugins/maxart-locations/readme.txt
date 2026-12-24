@@ -2,9 +2,15 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.1.0 ==
+* Added the Gulf services catalog, hourly cleaners, maids, and recruitment services
+* Person services stay without the word شركة
+* Imported Saudi and Gulf regions, governorates, cities, neighborhoods, and areas
+* Generator can create location and service pages at every place level
 
 == 1.0.9 ==
 * Generate stays enabled and works without running Preview first

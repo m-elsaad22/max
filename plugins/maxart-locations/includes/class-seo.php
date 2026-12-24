@@ -24,8 +24,9 @@ final class MaxArt_Locations_Seo {
 		$vars = MaxArt_Locations_Content::vars( $ctx );
 		$type = $ctx['type'];
 		$lang = $ctx['lang'];
-		$title_key = sprintf( 'seo_title_%s_%s', $type, $lang );
-		$desc_key  = sprintf( 'seo_desc_%s_%s', $type, $lang );
+		$seo_type  = 'city' === $type ? 'city' : $type;
+		$title_key = sprintf( 'seo_title_%s_%s', $seo_type, $lang );
+		$desc_key  = sprintf( 'seo_desc_%s_%s', $seo_type, $lang );
 		$title = MaxArt_Locations_Content::apply_vars( (string) MaxArt_Locations_Settings::get( $title_key, '' ), $vars );
 		$desc  = MaxArt_Locations_Content::apply_vars( (string) MaxArt_Locations_Settings::get( $desc_key, '' ), $vars );
 		if ( '' === $title ) {

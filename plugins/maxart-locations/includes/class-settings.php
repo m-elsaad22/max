@@ -50,7 +50,7 @@ final class MaxArt_Locations_Settings {
 			'batch_size'              => 5,
 			'company_prefix_ar'       => 'شركة',
 			'company_suffix_en'       => 'Company',
-			'person_keywords_ar'      => "نقاش\nنجار\nحداد\nكهربائي\nسباك\nفني\nعامل\nمبلط\nمبيض\nسمكري\nميكانيكي\nبناء\nمعلم\nمقاول",
+			'person_keywords_ar'      => "نقاش\nنجار\nحداد\nكهربائي\nسباك\nفني\nعامل\nعاملات\nشغالات\nخادمات\nخدم\nمبلط\nمبيض\nسمكري\nميكانيكي\nبناء\nمعلم\nصباغ\nبنشر\nمقاول",
 			'tpl_service_ar'          => "{service} في {city} ضمن {country}: فريق متخصص ومعاينة واضحة قبل التنفيذ.\n\n[post_call]",
 			'tpl_service_person_ar'   => "هل تبحث عن {service} في {city}؟ نوفر لك محترفاً متخصصاً في {country} مع معاينة واضحة قبل التنفيذ.\n\n[post_call]",
 			'tpl_service_person_en'   => "Looking for a {service} in {city}? We send an experienced professional in {country} with a clear visit before work begins.\n\n[post_call]",

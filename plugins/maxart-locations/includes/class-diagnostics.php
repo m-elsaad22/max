@@ -65,7 +65,7 @@ final class MaxArt_Locations_Diagnostics {
 	private static function count_cities(): int {
 		$n = 0;
 		foreach ( MaxArt_Locations_Taxonomy::get_countries() as $c ) {
-			$n += count( MaxArt_Locations_Taxonomy::get_cities( (int) $c->term_id ) );
+			$n += count( MaxArt_Locations_Taxonomy::get_descendants( (int) $c->term_id ) );
 		}
 		return $n;
 	}
@@ -81,7 +81,7 @@ final class MaxArt_Locations_Diagnostics {
 			);
 		}
 		$country = $countries[0];
-		$cities = MaxArt_Locations_Taxonomy::get_cities( (int) $country->term_id );
+		$cities = MaxArt_Locations_Taxonomy::get_descendants( (int) $country->term_id );
 		$city = $cities[0] ?? null;
 		$services = get_posts(
 			array(

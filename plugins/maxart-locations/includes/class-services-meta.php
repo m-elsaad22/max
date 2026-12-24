@@ -189,7 +189,7 @@ final class MaxArt_Locations_Services_Meta {
 				$base = $en;
 			}
 		}
-		if ( 'company' !== self::kind( $id ) ) {
+		if ( 'company' !== self::kind( $id ) || str_starts_with( $base, 'مكتب' ) ) {
 			return $base;
 		}
 		if ( 'en' === $lang ) {
