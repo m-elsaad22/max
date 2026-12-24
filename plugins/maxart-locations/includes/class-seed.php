@@ -244,6 +244,7 @@ final class MaxArt_Locations_Seed {
 			if ( '' === $current_kind || 'auto' === $current_kind ) {
 				update_post_meta( $post_id, MaxArt_Locations_Services_Meta::META_KIND, in_array( $kind, array( 'company', 'person' ), true ) ? $kind : 'company' );
 			}
+			MaxArt_Locations_Featured_Image::assign( $post_id );
 		}
 		return true;
 	}

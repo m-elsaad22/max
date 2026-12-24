@@ -2,9 +2,12 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.1.1 ==
+* Generated pages and seeded services get one of the three approved featured images when they have none
 
 == 1.1.0 ==
 * Added the Gulf services catalog, hourly cleaners, maids, and recruitment services

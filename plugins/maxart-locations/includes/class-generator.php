@@ -995,6 +995,7 @@ final class MaxArt_Locations_Generator {
 
 		$existing = self::find_by_identity( $identity );
 		if ( $existing ) {
+			MaxArt_Locations_Featured_Image::assign( $existing );
 			return array(
 				'status'   => 'skipped',
 				'identity' => $identity,
@@ -1093,6 +1094,7 @@ final class MaxArt_Locations_Generator {
 		update_post_meta( $page_id, '_maxart_identity', $identity );
 		self::remember_identity( $identity, $page_id );
 		update_post_meta( $page_id, '_maxart_noindex', '0' );
+		MaxArt_Locations_Featured_Image::assign( $page_id );
 
 		if ( function_exists( 'pll_set_post_language' ) ) {
 			pll_set_post_language( $page_id, $lang );
