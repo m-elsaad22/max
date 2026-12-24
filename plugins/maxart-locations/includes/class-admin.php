@@ -324,6 +324,17 @@ final class MaxArt_Locations_Admin {
 		} elseif ( 'bad' === $step ) {
 			echo '<div class="notice notice-error"><p>طلب غير معروف. استخدم زر المعاينة أو زر التوليد.</p></div>';
 		}
+		$attempt = MaxArt_Locations_Generator::last_attempt();
+		if ( is_array( $attempt ) && 'generated' !== ( $attempt['result'] ?? '' ) ) {
+			$when = ! empty( $attempt['time'] ) ? wp_date( 'H:i:s', (int) $attempt['time'] ) : '';
+			$msg  = (string) ( $attempt['message'] ?? '' );
+			if ( 'received' === ( $attempt['result'] ?? '' ) && '' === $msg ) {
+				$msg = 'وصل طلب إلى الخادم ولم يكتمل.';
+			}
+			if ( '' !== $msg ) {
+				echo '<div class="notice notice-warning"><p>آخر طلب توليد وصل للخادم' . ( $when ? ' الساعة ' . esc_html( $when ) : '' ) . ': ' . esc_html( $msg ) . '</p></div>';
+			}
+		}
 		self::render_saved_generator_output();
 
 		$job = get_transient( MaxArt_Locations_Generator::job_transient_key() );
@@ -355,10 +366,29 @@ final class MaxArt_Locations_Admin {
 		}
 		$empty_reason = $has_preview ? (string) ( $preview['plan']['empty_reason'] ?? '' ) : '';
 
+		$preview_fingerprint = $has_preview ? (string) $preview['fingerprint'] : '';
+		$preview_identities  = array();
+		if ( $has_preview ) {
+			foreach ( (array) ( $preview['plan']['create'] ?? array() ) as $row ) {
+				if ( is_array( $row ) && ! empty( $row['identity'] ) ) {
+					$preview_identities[] = (string) $row['identity'];
+				}
+			}
+			if ( $saved_parents ) {
+				foreach ( (array) ( $preview['plan']['missing_parents'] ?? array() ) as $row ) {
+					if ( is_array( $row ) && ! empty( $row['identity'] ) ) {
+						$preview_identities[] = (string) $row['identity'];
+					}
+				}
+			}
+		}
+
 		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off" data-server-preview="' . esc_attr( $server_preview ) . '" data-create-count="' . esc_attr( (string) $create_count ) . '" data-empty-reason="' . esc_attr( $empty_reason ) . '">';
 		wp_nonce_field( 'maxart_generator_form' );
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
 		echo '<input type="hidden" name="maxart_do" id="maxart-do" value="" />';
+		echo '<input type="hidden" name="maxart_preview_fingerprint" id="maxart-preview-fingerprint" value="' . esc_attr( $preview_fingerprint ) . '" />';
+		echo '<script type="application/json" id="maxart-preview-plan">' . wp_json_encode( array( 'fingerprint' => $preview_fingerprint, 'identities' => array_values( array_unique( $preview_identities ) ) ) ) . '</script>';
 		self::section_help(
 			'١) الدول والمدن',
 			'اختر المدن التي تريد صفحات لها. تحديد المدينة يكفي، ودولتها تُضاف تلقائياً. زر «تحديد كل المدن» يحدد مدن تلك الدولة.'
@@ -414,9 +444,18 @@ final class MaxArt_Locations_Admin {
 		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack"><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
 		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button></p>';
-		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="button" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
 		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
-		echo '<p id="maxart-generate-hint" class="description">بعد المعاينة اضغط توليد، ثم أكّد من الزر الظاهر تحت الأزرار. التوليد يُرسل كنموذج عادي حتى لو تعذّر الاتصال السريع.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<p id="maxart-generate-hint" class="description">بعد المعاينة اضغط توليد، ثم أكّد من الزر الظاهر تحت الأزرار. التوليد يستخدم المعاينة المحفوظة على الخادم.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<form id="maxart-generate-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'maxart_generator_form' );
+		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
+		echo '<input type="hidden" name="maxart_do" value="generate" />';
+		echo '<input type="hidden" name="maxart_preview_fingerprint" id="maxart-generate-fingerprint" value="' . esc_attr( $preview_fingerprint ) . '" />';
+		echo '<input type="hidden" name="status" id="maxart-generate-status-field" value="draft" />';
+		echo '<input type="hidden" name="publish_ack" id="maxart-generate-ack-field" value="" />';
+		echo '<input type="hidden" name="create_missing_parents" id="maxart-generate-parents-field" value="1" />';
+		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="submit" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
+		echo '</form>';
 		echo '<div id="maxart-progress" class="maxart-progress" hidden><div class="maxart-progress-bar"><span></span></div><p class="maxart-progress-text"></p></div>';
 		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
 	}

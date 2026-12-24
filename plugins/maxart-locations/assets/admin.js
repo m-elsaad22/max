@@ -2,6 +2,8 @@
   var previewedFingerprint = null;
   var lastPreview = null;
   var previewCreateCount = 0;
+  var previewToken = '';
+  var previewIdentities = [];
   var i18n = MaxArtLocationsAdmin.i18n || {};
 
   function parseJson(txt) {
@@ -104,10 +106,30 @@
     $('#maxart-generate-confirm').prop('hidden', true);
   }
 
+  function setPreviewToken(token, identities) {
+    previewToken = token || '';
+    previewIdentities = identities || [];
+    $('#maxart-preview-fingerprint, #maxart-generate-fingerprint').val(previewToken);
+  }
+
+  function readStoredPlan() {
+    var node = document.getElementById('maxart-preview-plan');
+    if (!node) return { fingerprint: '', identities: [] };
+    try { return JSON.parse(node.textContent || '{}'); } catch (e) { return { fingerprint: '', identities: [] }; }
+  }
+
+  function syncGenerateForm() {
+    $('#maxart-generate-fingerprint').val(previewToken);
+    $('#maxart-generate-status-field').val(currentStatus());
+    $('#maxart-generate-ack-field').val($('#maxart-publish-ack').is(':checked') ? '1' : '');
+    $('#maxart-generate-parents-field').val($('#maxart-create-parents').is(':checked') ? '1' : '');
+  }
+
   function invalidateGenerate(reason) {
     previewedFingerprint = null;
     lastPreview = null;
     previewCreateCount = 0;
+    setPreviewToken('', []);
     hideGenerateConfirm();
     $('#maxart-generate-hint').text(reason || i18n.previewRequired);
   }
@@ -124,11 +146,94 @@
   }
 
   function submitNative(action) {
+    if (action === 'generate') {
+      syncGenerateForm();
+      var generateForm = document.getElementById('maxart-generate-form');
+      if (generateForm) generateForm.submit();
+      return;
+    }
     $('#maxart-do').val(action);
     $('#maxart-run-preview, #maxart-run-generate').removeAttr('name');
     $('#maxart-generator-form').off('submit.maxart');
     var form = document.getElementById('maxart-generator-form');
     if (form) form.submit();
+  }
+
+  function showGenerateReport(report) {
+    var html = '<h2>' + (i18n.reportTitle || 'تقرير التوليد') + '</h2>';
+    html += renderSection(i18n.created || 'تم إنشاؤها', report.created, ['Title', 'View', 'Edit', 'Identity']);
+    html += renderSection(i18n.skipped || 'تم تخطّيها', report.skipped, ['Identity', 'Reason', 'View']);
+    html += renderSection(i18n.failed || 'فشلت', report.failed, ['Identity', 'Reason']);
+    $('#maxart-preview-out').html(html);
+    setGenerateStatus('تم إنشاؤها: ' + report.created.length + ' · فشلت: ' + report.failed.length, report.failed.length > 0);
+    invalidateGenerate(i18n.previewRequired);
+    var reportBox = document.getElementById('maxart-preview-out');
+    if (reportBox && reportBox.scrollIntoView) reportBox.scrollIntoView({ block: 'start' });
+  }
+
+  function runAjaxGenerate() {
+    var identities = previewIdentities.slice();
+    if (!identities.length) {
+      submitNative('generate');
+      return;
+    }
+    var statusNow = currentStatus();
+    var form = collectForm();
+    var batches = [];
+    var size = MaxArtLocationsAdmin.batchSize || 5;
+    for (var i = 0; i < identities.length; i += size) batches.push(identities.slice(i, i + size));
+    var report = { created: [], skipped: [], failed: [] };
+    var index = 0;
+
+    function failOver(detail) {
+      setGenerateStatus((i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + ' ' + detail + ' — سيتم التوليد كنموذج عادي.', true);
+      submitNative('generate');
+    }
+
+    function next() {
+      if (index >= batches.length) {
+        showGenerateReport(report);
+        return;
+      }
+      setGenerateStatus('جاري التوليد… (' + Math.min(index * size, identities.length) + '/' + identities.length + ')', false);
+      post({
+        action: 'maxart_generate_batch',
+        nonce: MaxArtLocationsAdmin.generateNonce,
+        status: statusNow,
+        publish_ack: form.publish_ack,
+        create_missing_parents: form.create_missing_parents,
+        maxart_preview_fingerprint: previewToken,
+        items: batches[index]
+      }).done(function (resp) {
+        if (!resp || !resp.success) {
+          if (!report.created.length && !report.skipped.length && index === 0) {
+            failOver(respMessage(resp, ''));
+            return;
+          }
+          batches[index].forEach(function (identity) {
+            report.failed.push({ identity: identity, reason: respMessage(resp, i18n.batchFailed || 'فشلت الدفعة') });
+          });
+        } else {
+          var r = resp.data.results || {};
+          (r.created || []).forEach(function (row) { report.created.push(row); });
+          (r.skipped || []).forEach(function (row) { report.skipped.push(row); });
+          (r.failed || []).forEach(function (row) { report.failed.push(row); });
+        }
+        index += 1;
+        next();
+      }).fail(function (err) {
+        if (!report.created.length && !report.skipped.length && index === 0) {
+          failOver(errDetail(err));
+          return;
+        }
+        batches[index].forEach(function (identity) {
+          report.failed.push({ identity: identity, reason: errDetail(err) });
+        });
+        index += 1;
+        next();
+      });
+    }
+    next();
   }
 
   function requestGenerate() {
@@ -247,9 +352,11 @@
         refreshGenerateAvailability();
       });
       if (String($('#maxart-generator-form').attr('data-server-preview') || '') === '1') {
+        var storedPlan = readStoredPlan();
         previewedFingerprint = selectionFingerprint();
         lastPreview = { server: true, create: [] };
         previewCreateCount = parseInt(String($('#maxart-generator-form').attr('data-create-count') || '0'), 10) || 0;
+        setPreviewToken(storedPlan.fingerprint || String($('#maxart-preview-fingerprint').val() || ''), storedPlan.identities || []);
         refreshGenerateAvailability();
       }
 
@@ -270,9 +377,17 @@
         e.preventDefault();
         requestGenerate();
       });
-      $('#maxart-confirm-generate').on('click', function () {
+      $('#maxart-generate-form').on('submit', function (e) {
+        e.preventDefault();
+        if (!previewToken) {
+          setGenerateStatus(i18n.previewRequired, true);
+          return;
+        }
         setGenerateStatus('جاري التوليد…', false);
-        submitNative('generate');
+        runAjaxGenerate();
+      });
+      $('#maxart-confirm-generate').on('click', function () {
+        syncGenerateForm();
       });
       $('#maxart-cancel-generate').on('click', function () {
         hideGenerateConfirm();
@@ -297,9 +412,12 @@
           lastPreview = d;
           previewedFingerprint = fingerprint;
           previewCreateCount = (d.create || []).length;
+          var identities = (d.create || []).map(function (row) { return row.identity; }).filter(Boolean);
           if (collectForm().create_missing_parents === '1') {
             previewCreateCount += (d.missing_parents || []).length;
+            (d.missing_parents || []).forEach(function (row) { if (row.identity) identities.push(row.identity); });
           }
+          setPreviewToken(d.fingerprint || '', identities);
           $('#maxart-generator-form').attr('data-empty-reason', d.empty_reason || '');
           refreshGenerateAvailability();
           var html = '<p><strong>' + (i18n.previewOnly || '') + '</strong></p>';

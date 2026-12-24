@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Plugin 1.0.7** — Generate stays clickable, confirms on the page, and submits a normal admin form. ZIP: `dist/maxart-locations-1.0.7.zip`. Agent did **not** Generate on the live site.
+**Plugin 1.0.8** — Generate uses the saved Preview and falls back to a small admin form. ZIP: `dist/maxart-locations-1.0.8.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.
