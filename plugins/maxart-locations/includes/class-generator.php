@@ -60,27 +60,10 @@ final class MaxArt_Locations_Generator {
 			self::redirect_generator( 'bad' );
 		}
 
-		if ( ! is_array( $stored ) || ( ! $token_ok && ( $stored['fingerprint'] ?? '' ) !== $fingerprint ) ) {
-			self::record_attempt(
-				array(
-					'via'     => 'form',
-					'do'      => 'generate',
-					'result'  => 'need_preview',
-					'message' => 'طلب التوليد وصل، لكن المعاينة غير مطابقة أو منتهية.',
-				)
-			);
-			self::redirect_generator( 'need_preview' );
-		}
+		$preview_matches = is_array( $stored ) && ( $token_ok || ( $stored['fingerprint'] ?? '' ) === $fingerprint );
+		self::store_selection( $selection );
 
-		if ( ! $token_ok ) {
-			self::store_selection( $selection );
-		}
-
-		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : '';
-		if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
-			$stored_selection = is_array( $stored['selection'] ?? null ) ? $stored['selection'] : array();
-			$status = isset( $stored_selection['status'] ) ? sanitize_key( (string) $stored_selection['status'] ) : 'draft';
-		}
+		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : 'draft';
 		if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
 			$status = 'draft';
 		}
@@ -91,10 +74,24 @@ final class MaxArt_Locations_Generator {
 			}
 		}
 
-		$plan           = is_array( $stored['plan'] ?? null ) ? $stored['plan'] : self::build_plan_from_request();
-		$create_parents = $token_ok ? ( '1' === (string) ( ( $stored['selection']['parents'] ?? '1' ) ) ) : ! empty( $_POST['create_missing_parents'] );
+		try {
+			$plan = ( $preview_matches && is_array( $stored['plan'] ?? null ) ) ? $stored['plan'] : self::build_plan_from_request();
+		} catch ( \Throwable $e ) {
+			self::store_form_error( 'تعذّر بدء التوليد: ' . $e->getMessage() );
+			self::redirect_generator( 'error' );
+		}
+		$create_parents = ! empty( $_POST['create_missing_parents'] );
 		$items          = self::items_to_create( $plan, $create_parents );
 		if ( ! $items ) {
+			$reason = self::empty_plan_reason( $plan );
+			self::record_attempt(
+				array(
+					'via'     => 'form',
+					'do'      => 'generate',
+					'result'  => 'empty',
+					'message' => $reason ? $reason : 'لا توجد صفحات جديدة للإنشاء.',
+				)
+			);
 			set_transient(
 				self::report_transient_key(),
 				array(
@@ -102,6 +99,7 @@ final class MaxArt_Locations_Generator {
 					'skipped' => array(),
 					'failed'  => array(),
 					'empty'   => true,
+					'reason'  => $reason,
 				),
 				30 * MINUTE_IN_SECONDS
 			);
@@ -467,18 +465,6 @@ final class MaxArt_Locations_Generator {
 			self::send_clean( false, array( 'message' => 'انتهت صلاحية الصفحة. حدّث الصفحة (F5) ثم أعد المحاولة.' ), 403 );
 		}
 
-		$stored = get_transient( self::preview_transient_key() );
-		if ( ! self::preview_token_matches( $stored, self::posted_preview_token() ) ) {
-			self::record_attempt(
-				array(
-					'via'     => 'ajax',
-					'do'      => 'generate',
-					'result'  => 'need_preview',
-					'message' => 'طلب التوليد وصل، لكن المعاينة غير مطابقة أو منتهية.',
-				)
-			);
-			self::send_clean( false, array( 'message' => 'شغّل المعاينة أولاً لنفس التحديد الحالي، ثم أعد التوليد.' ), 409 );
-		}
 		self::record_attempt(
 			array(
 				'via'    => 'ajax',

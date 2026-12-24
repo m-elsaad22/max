@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MAX ART Locations
  * Description: مولّد يدوي لصفحات الدول والمدن والخدمات لموقع ماكس آرت، مع قوالب وSEO وتشخيص وتراجع.
- * Version: 1.0.8
+ * Version: 1.0.9
  * Author: MAX ART
  * Text Domain: maxart-locations
  * Requires at least: 6.0
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MAXART_LOCATIONS_VERSION', '1.0.8' );
+define( 'MAXART_LOCATIONS_VERSION', '1.0.9' );
 define( 'MAXART_LOCATIONS_FILE', __FILE__ );
 define( 'MAXART_LOCATIONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MAXART_LOCATIONS_URL', plugin_dir_url( __FILE__ ) );

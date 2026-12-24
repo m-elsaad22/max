@@ -298,7 +298,7 @@ final class MaxArt_Locations_Admin {
 		$countries = MaxArt_Locations_Taxonomy::get_countries();
 		$services = get_posts( array( 'post_type' => 'services', 'post_status' => 'publish', 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) );
 		echo '<div class="wrap maxart-wrap" dir="rtl"><h1>مولّد الصفحات</h1>';
-		echo '<div class="notice notice-info"><p><strong>مهم للسلامة:</strong> المعاينة إلزامية قبل التوليد. الحالة الافتراضية مسودة. النشر يتطلب تأكيداً منفصلاً. الصفحات الموجودة مسبقاً تُتخطّى ولا تُعدَّل أبداً.</p></div>';
+		echo '<div class="notice notice-info"><p><strong>مهم للسلامة:</strong> زر التوليد يعمل دائماً، والمعاينة اختيارية. الحالة الافتراضية مسودة. النشر يتطلب تأكيداً منفصلاً. الصفحات الموجودة مسبقاً تُتخطّى ولا تُعدَّل أبداً.</p></div>';
 
 		$missing_en = 0;
 		foreach ( $services as $service ) {
@@ -307,15 +307,13 @@ final class MaxArt_Locations_Admin {
 			}
 		}
 		printf(
-			'<div class="notice notice-warning"><p>حالة الموقع الآن: <strong>%d</strong> صفحة مولَّدة. الخدمات بلا اسم إنجليزي: <strong>%d</strong> من %d. التوليد بالعربية لا يحتاج الاسم الإنجليزي. زر التوليد يعمل بعد المعاينة، ويعمل أيضاً بدون JavaScript.</p></div>',
+			'<div class="notice notice-warning"><p>حالة الموقع الآن: <strong>%d</strong> صفحة مولَّدة. الخدمات بلا اسم إنجليزي: <strong>%d</strong> من %d. التوليد بالعربية لا يحتاج الاسم الإنجليزي. زر التوليد مفعّل دائماً، حتى بدون معاينة.</p></div>',
 			(int) MaxArt_Locations_Generator::count_generated(),
 			(int) $missing_en,
 			count( $services )
 		);
 		$step = isset( $_GET['maxart_step'] ) ? sanitize_key( wp_unslash( (string) $_GET['maxart_step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( 'need_preview' === $step ) {
-			echo '<div class="notice notice-error"><p>شغّل المعاينة أولاً لنفس التحديد الحالي، ثم اضغط توليد.</p></div>';
-		} elseif ( 'need_ack' === $step ) {
+		if ( 'need_ack' === $step ) {
 			echo '<div class="notice notice-error"><p>لنشر الصفحات يجب تفعيل خانة «أفهم أن هذه الصفحات ستظهر للزوار».</p></div>';
 		} elseif ( 'error' === $step ) {
 			$err = get_transient( MaxArt_Locations_Generator::error_transient_key() );
@@ -445,7 +443,7 @@ final class MaxArt_Locations_Admin {
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
 		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button></p>';
 		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
-		echo '<p id="maxart-generate-hint" class="description">بعد المعاينة اضغط توليد، ثم أكّد من الزر الظاهر تحت الأزرار. التوليد يستخدم المعاينة المحفوظة على الخادم.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، حتى بدون معاينة. الصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
 		echo '<form id="maxart-generate-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'maxart_generator_form' );
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
@@ -454,7 +452,7 @@ final class MaxArt_Locations_Admin {
 		echo '<input type="hidden" name="status" id="maxart-generate-status-field" value="draft" />';
 		echo '<input type="hidden" name="publish_ack" id="maxart-generate-ack-field" value="" />';
 		echo '<input type="hidden" name="create_missing_parents" id="maxart-generate-parents-field" value="1" />';
-		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="submit" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
+		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="button" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
 		echo '</form>';
 		echo '<div id="maxart-progress" class="maxart-progress" hidden><div class="maxart-progress-bar"><span></span></div><p class="maxart-progress-text"></p></div>';
 		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
@@ -491,7 +489,7 @@ final class MaxArt_Locations_Admin {
 			if ( is_array( $report ) ) {
 				echo '<div class="maxart-preview"><h2>تقرير التوليد</h2>';
 				if ( ! empty( $report['empty'] ) ) {
-					echo '<p>المعاينة لم تجد صفحات جديدة للإنشاء. راجع أقسام التخطّي والمحظور والتعارض.</p>';
+					echo '<p>' . esc_html( ! empty( $report['reason'] ) ? (string) $report['reason'] : 'لا توجد صفحات جديدة للإنشاء. راجع التحديد أو أقسام التخطّي والمحظور والتعارض.' ) . '</p>';
 				}
 				printf(
 					'<p>تم إنشاؤها: %d · تم تخطّيها: %d · فشلت: %d</p>',

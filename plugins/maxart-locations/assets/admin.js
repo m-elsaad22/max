@@ -146,12 +146,6 @@
   }
 
   function submitNative(action) {
-    if (action === 'generate') {
-      syncGenerateForm();
-      var generateForm = document.getElementById('maxart-generate-form');
-      if (generateForm) generateForm.submit();
-      return;
-    }
     $('#maxart-do').val(action);
     $('#maxart-run-preview, #maxart-run-generate').removeAttr('name');
     $('#maxart-generator-form').off('submit.maxart');
@@ -238,25 +232,22 @@
 
   function requestGenerate() {
     hideGenerateConfirm();
-    if (!previewedFingerprint || previewedFingerprint !== selectionFingerprint()) {
-      setGenerateStatus(i18n.previewRequired || 'شغّل المعاينة أولاً لنفس التحديد الحالي قبل التوليد.', true);
-      invalidateGenerate(i18n.selectionChanged || i18n.previewRequired);
+    var form = collectForm();
+    if (!form.cities.length && !form.countries.length) {
+      setGenerateStatus('حدّد مدينة واحدة على الأقل ثم اضغط توليد.', true);
       return;
     }
-    if (currentStatus() === 'publish' && collectForm().publish_ack !== '1') {
+    if (currentStatus() === 'publish' && form.publish_ack !== '1') {
       setGenerateStatus(i18n.publishAckRequired, true);
       return;
     }
-    if (previewCreateCount < 1) {
-      var empty = String($('#maxart-generator-form').attr('data-empty-reason') || '');
-      setGenerateStatus(empty || i18n.nothingToCreate || 'المعاينة تقول: لا صفحات جديدة للإنشاء (0).', true);
-      return;
-    }
-    var form = collectForm();
+    var countText = previewCreateCount > 0 && previewedFingerprint === selectionFingerprint()
+      ? String(previewCreateCount)
+      : 'حسب التحديد الحالي';
     var message = (i18n.confirmTitle || 'تأكيد التوليد') + ' — ' +
       (i18n.language || 'اللغة') + ': ' + langLabel(form.lang) + ' · ' +
       (i18n.status || 'الحالة') + ': ' + statusLabel(currentStatus()) + ' · ' +
-      (i18n.pagesToCreate || 'عدد الصفحات المراد إنشاؤها') + ': ' + previewCreateCount + '. ' +
+      (i18n.pagesToCreate || 'عدد الصفحات المراد إنشاؤها') + ': ' + countText + '. ' +
       (i18n.confirmProceed || 'هل تريد إنشاء هذه الصفحات الآن؟');
     $('#maxart-generate-confirm-text').text(message);
     $('#maxart-generate-confirm').prop('hidden', false);
@@ -307,7 +298,7 @@
     if ($('#maxart-generator-form').length) {
       $('#maxart-generator-form').attr('autocomplete', 'off');
       syncPublishAckVisibility();
-      invalidateGenerate(i18n.previewRequired);
+      $('#maxart-generate-hint').text('زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، حتى بدون معاينة.');
       $('#maxart-js-status').removeClass('maxart-bad').addClass('maxart-ok').text('✓ سكربت المولّد جاهز.');
 
       $('.maxart-select-cities').on('click', function () {
@@ -377,17 +368,9 @@
         e.preventDefault();
         requestGenerate();
       });
-      $('#maxart-generate-form').on('submit', function (e) {
-        e.preventDefault();
-        if (!previewToken) {
-          setGenerateStatus(i18n.previewRequired, true);
-          return;
-        }
-        setGenerateStatus('جاري التوليد…', false);
-        runAjaxGenerate();
-      });
       $('#maxart-confirm-generate').on('click', function () {
-        syncGenerateForm();
+        setGenerateStatus('جاري التوليد…', false);
+        submitNative('generate');
       });
       $('#maxart-cancel-generate').on('click', function () {
         hideGenerateConfirm();
