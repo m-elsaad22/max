@@ -133,6 +133,7 @@ final class MaxArt_Locations_Generator {
 	public static function selection_from_request(): array {
 		$countries = isset( $_POST['countries'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['countries'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$cities    = isset( $_POST['cities'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['cities'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$countries = self::expand_countries_from_cities( $countries, $cities );
 		$services  = isset( $_POST['services'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['services'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$types     = isset( $_POST['types'] ) ? array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['types'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$lang      = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( (string) $_POST['lang'] ) ) : 'ar'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -364,6 +365,8 @@ final class MaxArt_Locations_Generator {
 				'blocked'           => $plan['blocked'],
 				'conflicts'         => $plan['conflicts'],
 				'missing_parents'   => $plan['missing_parents'],
+				'selection'         => $plan['selection'] ?? array(),
+				'empty_reason'      => $plan['empty_reason'] ?? '',
 				'totals'            => array(
 					'create'          => count( $plan['create'] ),
 					'skip'            => count( $plan['skip'] ),
@@ -475,8 +478,67 @@ final class MaxArt_Locations_Generator {
 		if ( ! in_array( $lang, array( 'ar', 'en', 'both' ), true ) ) {
 			$lang = 'ar';
 		}
-		$langs = 'both' === $lang ? array( 'ar', 'en' ) : array( $lang );
-		return self::build_plan( $countries, $cities, $services, $types, $langs );
+		$countries = self::expand_countries_from_cities( $countries, $cities );
+		$langs     = 'both' === $lang ? array( 'ar', 'en' ) : array( $lang );
+		$plan      = self::build_plan( $countries, $cities, $services, $types, $langs );
+		$plan['selection'] = array(
+			'countries' => count( array_filter( array_map( 'intval', $countries ) ) ),
+			'cities'    => count( array_filter( array_map( 'intval', $cities ) ) ),
+			'services'  => count( array_filter( array_map( 'intval', $services ) ) ),
+			'types'     => array_values( array_filter( array_map( 'sanitize_key', $types ) ) ),
+			'lang'      => $lang,
+		);
+		$plan['empty_reason'] = self::empty_plan_reason( $plan );
+		return $plan;
+	}
+
+	/**
+	 * A city selection is enough: its parent country is included automatically.
+	 *
+	 * @param list<int> $country_ids
+	 * @param list<int> $city_ids
+	 * @return list<int>
+	 */
+	public static function expand_countries_from_cities( array $country_ids, array $city_ids ): array {
+		$country_ids = array_values( array_unique( array_filter( array_map( 'intval', $country_ids ) ) ) );
+		foreach ( $city_ids as $city_id ) {
+			$city = get_term( (int) $city_id, MaxArt_Locations_Taxonomy::TAXONOMY );
+			if ( $city instanceof WP_Term && (int) $city->parent > 0 ) {
+				$country_ids[] = (int) $city->parent;
+			}
+		}
+		$country_ids = array_values( array_unique( array_filter( $country_ids ) ) );
+		sort( $country_ids );
+		return $country_ids;
+	}
+
+	/** @param array<string,mixed> $plan */
+	public static function empty_plan_reason( array $plan ): string {
+		$created = count( $plan['create'] ?? array() ) + count( $plan['skip'] ?? array() ) + count( $plan['blocked'] ?? array() ) + count( $plan['conflicts'] ?? array() ) + count( $plan['missing_parents'] ?? array() );
+		if ( $created > 0 ) {
+			return '';
+		}
+		$selection = is_array( $plan['selection'] ?? null ) ? $plan['selection'] : array();
+		$countries = (int) ( $selection['countries'] ?? 0 );
+		$cities    = (int) ( $selection['cities'] ?? 0 );
+		$services  = (int) ( $selection['services'] ?? 0 );
+		$types     = isset( $selection['types'] ) && is_array( $selection['types'] ) ? $selection['types'] : array();
+		if ( $countries < 1 && $cities < 1 ) {
+			return 'لم يصل أي اختيار للدولة أو المدينة. حدّد مدينة واحدة على الأقل ثم أعد المعاينة.';
+		}
+		if ( ! $types ) {
+			return 'لم يُحدد أي نوع صفحة. فعّل صفحة الدولة أو المدينة أو الخدمة ثم أعد المعاينة.';
+		}
+		if ( in_array( 'service', $types, true ) && $cities < 1 ) {
+			return 'صفحات الخدمة تحتاج مدينة. حدّد مدينة ثم أعد المعاينة.';
+		}
+		if ( in_array( 'service', $types, true ) && $services < 1 && ! in_array( 'country', $types, true ) && ! in_array( 'city', $types, true ) ) {
+			return 'حدّد خدمة واحدة على الأقل لإنشاء صفحات الخدمة.';
+		}
+		if ( ( in_array( 'city', $types, true ) || in_array( 'service', $types, true ) ) && $cities < 1 ) {
+			return 'حدّدت الدولة فقط. صفحات المدينة والخدمة تحتاج اختيار مدينة.';
+		}
+		return 'التحديد الحالي لم ينتج أي صفحة. راجع الدولة والمدينة ونوع الصفحة ثم أعد المعاينة.';
 	}
 
 	/**

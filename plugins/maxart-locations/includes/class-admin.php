@@ -351,7 +351,7 @@ final class MaxArt_Locations_Admin {
 		echo '<input type="hidden" name="maxart_do" id="maxart-do" value="" />';
 		self::section_help(
 			'١) الدول والمدن',
-			'اختر الدول والمدن التي تريد إنشاء صفحات لها. يمكنك تحديد كل مدن دولة بسرعة أو مسح التحديد.'
+			'اختر المدن التي تريد صفحات لها. تحديد المدينة يكفي، ودولتها تُضاف تلقائياً. زر «تحديد كل المدن» يحدد مدن تلك الدولة.'
 		);
 		echo '<div class="maxart-tree">';
 		foreach ( $countries as $country ) {
@@ -416,6 +416,17 @@ final class MaxArt_Locations_Admin {
 			if ( is_array( $stored ) && isset( $stored['plan'] ) && is_array( $stored['plan'] ) ) {
 				$plan = $stored['plan'];
 				echo '<div class="maxart-preview"><p><strong>المعاينة للقراءة فقط — لا تُنشئ أي صفحات.</strong></p>';
+				$selection = is_array( $plan['selection'] ?? null ) ? $plan['selection'] : array();
+				printf(
+					'<p>الاختيار الذي وصل: دول %d · مدن %d · خدمات %d · اللغة %s</p>',
+					(int) ( $selection['countries'] ?? 0 ),
+					(int) ( $selection['cities'] ?? 0 ),
+					(int) ( $selection['services'] ?? 0 ),
+					esc_html( (string) ( $selection['lang'] ?? 'ar' ) )
+				);
+				if ( ! empty( $plan['empty_reason'] ) ) {
+					echo '<div class="notice notice-error"><p>' . esc_html( (string) $plan['empty_reason'] ) . '</p></div>';
+				}
 				printf( '<p>صفحات الموقع الحالية: %d · سيتم إنشاؤها: %d · تخطّي: %d · محظورة: %d · تعارضات: %d</p>', (int) ( $stored['pages'] ?? 0 ), count( $plan['create'] ), count( $plan['skip'] ), count( $plan['blocked'] ), count( $plan['conflicts'] ) );
 				self::render_plan_table( 'سيتم إنشاؤها', $plan['create'], array( 'type', 'lang', 'title', 'url' ) );
 				self::render_plan_table( 'تخطّي', $plan['skip'], array( 'type', 'lang', 'url', 'reason' ) );

@@ -308,8 +308,15 @@
       $('#maxart-js-status').removeClass('maxart-bad').addClass('maxart-ok').text('✓ سكربت المولّد جاهز.');
 
       $('.maxart-select-cities').on('click', function () {
-        $('.maxart-city-cb[data-country="' + $(this).data('country') + '"]').prop('checked', true);
+        var country = String($(this).data('country'));
+        $('.maxart-city-cb[data-country="' + country + '"]').prop('checked', true);
+        $('.maxart-country-toggle[data-country="' + country + '"]').prop('checked', true);
         refreshGenerateAvailability();
+      });
+      $('.maxart-city-cb').on('change', function () {
+        if (this.checked) {
+          $('.maxart-country-toggle[data-country="' + $(this).data('country') + '"]').prop('checked', true);
+        }
       });
       $('.maxart-clear-cities').on('click', function () {
         $('.maxart-city-cb[data-country="' + $(this).data('country') + '"]').prop('checked', false);
@@ -415,6 +422,15 @@
           previewedFingerprint = fingerprint;
           refreshGenerateAvailability();
           var html = '<p><strong>' + (i18n.previewOnly || '') + '</strong></p>';
+          if (d.selection) {
+            html += '<p>الاختيار الذي وصل: دول ' + (d.selection.countries || 0) +
+              ' · مدن ' + (d.selection.cities || 0) +
+              ' · خدمات ' + (d.selection.services || 0) +
+              ' · اللغة ' + (d.selection.lang || 'ar') + '</p>';
+          }
+          if (d.empty_reason) {
+            html += '<p class="maxart-bad">' + $('<div>').text(d.empty_reason).html() + '</p>';
+          }
           html += '<p>' + (i18n.writes || 'عمليات كتابة') + ': ' + d.writes +
             ' · ' + (i18n.pagesBeforeAfter || 'عدد الصفحات قبل/بعد') + ': ' + d.page_count_before + '/' + d.page_count_after +
             ' · ' + (i18n.delta || 'الفرق') + ': ' + d.page_count_delta + '</p>';
