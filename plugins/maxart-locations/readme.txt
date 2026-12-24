@@ -2,9 +2,13 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.0.7 ==
+* Generate stays clickable and asks for confirmation on the page, then submits a normal admin form
+* A stored Preview stays visible, and Generate no longer depends on admin-ajax or a disabled button
 
 == 1.0.6 ==
 * Selecting a city now includes its country automatically, so Preview is no longer an empty list

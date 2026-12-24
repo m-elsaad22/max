@@ -1,6 +1,7 @@
 (function ($) {
   var previewedFingerprint = null;
   var lastPreview = null;
+  var previewCreateCount = 0;
   var i18n = MaxArtLocationsAdmin.i18n || {};
 
   function parseJson(txt) {
@@ -94,28 +95,69 @@
     if (!isPublish) $('#maxart-publish-ack').prop('checked', false);
   }
 
-  function setGenerateEnabled(enabled) {
-    $('#maxart-run-generate').prop('disabled', !enabled);
+  function setGenerateStatus(text, bad) {
+    var $status = $('#maxart-generate-status');
+    $status.removeClass('maxart-ok maxart-bad').addClass(bad ? 'maxart-bad' : 'maxart-ok').text(text || '');
+  }
+
+  function hideGenerateConfirm() {
+    $('#maxart-generate-confirm').prop('hidden', true);
   }
 
   function invalidateGenerate(reason) {
     previewedFingerprint = null;
     lastPreview = null;
-    setGenerateEnabled(false);
+    previewCreateCount = 0;
+    hideGenerateConfirm();
     $('#maxart-generate-hint').text(reason || i18n.previewRequired);
   }
 
   function refreshGenerateAvailability() {
     if (!previewedFingerprint) {
-      setGenerateEnabled(false);
       return;
     }
     if (previewedFingerprint !== selectionFingerprint()) {
       invalidateGenerate(i18n.selectionChanged);
       return;
     }
-    setGenerateEnabled(true);
     $('#maxart-generate-hint').text(i18n.previewMatches || 'المعاينة مطابقة للتحديد الحالي — يمكنك التوليد.');
+  }
+
+  function submitNative(action) {
+    $('#maxart-do').val(action);
+    $('#maxart-run-preview, #maxart-run-generate').removeAttr('name');
+    $('#maxart-generator-form').off('submit.maxart');
+    var form = document.getElementById('maxart-generator-form');
+    if (form) form.submit();
+  }
+
+  function requestGenerate() {
+    hideGenerateConfirm();
+    if (!previewedFingerprint || previewedFingerprint !== selectionFingerprint()) {
+      setGenerateStatus(i18n.previewRequired || 'شغّل المعاينة أولاً لنفس التحديد الحالي قبل التوليد.', true);
+      invalidateGenerate(i18n.selectionChanged || i18n.previewRequired);
+      return;
+    }
+    if (currentStatus() === 'publish' && collectForm().publish_ack !== '1') {
+      setGenerateStatus(i18n.publishAckRequired, true);
+      return;
+    }
+    if (previewCreateCount < 1) {
+      var empty = String($('#maxart-generator-form').attr('data-empty-reason') || '');
+      setGenerateStatus(empty || i18n.nothingToCreate || 'المعاينة تقول: لا صفحات جديدة للإنشاء (0).', true);
+      return;
+    }
+    var form = collectForm();
+    var message = (i18n.confirmTitle || 'تأكيد التوليد') + ' — ' +
+      (i18n.language || 'اللغة') + ': ' + langLabel(form.lang) + ' · ' +
+      (i18n.status || 'الحالة') + ': ' + statusLabel(currentStatus()) + ' · ' +
+      (i18n.pagesToCreate || 'عدد الصفحات المراد إنشاؤها') + ': ' + previewCreateCount + '. ' +
+      (i18n.confirmProceed || 'هل تريد إنشاء هذه الصفحات الآن؟');
+    $('#maxart-generate-confirm-text').text(message);
+    $('#maxart-generate-confirm').prop('hidden', false);
+    setGenerateStatus('اضغط «تأكيد التوليد» لبدء إنشاء المسودات.', false);
+    var confirmBox = document.getElementById('maxart-generate-confirm');
+    if (confirmBox && confirmBox.scrollIntoView) confirmBox.scrollIntoView({ block: 'nearest' });
   }
 
   function col(key) {
@@ -154,150 +196,6 @@
       html += '</tr>';
     });
     return html + '</tbody></table>';
-  }
-
-  function chunk(arr, size) {
-    var out = [];
-    for (var i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-    return out;
-  }
-
-  function setProgress(done, total, text) {
-    var pct = total ? Math.round((done / total) * 100) : 0;
-    $('#maxart-progress').prop('hidden', false);
-    $('#maxart-progress .maxart-progress-bar span').css('width', pct + '%');
-    $('#maxart-progress .maxart-progress-text').text(text + ' (' + done + '/' + total + ')');
-  }
-
-  function runGenerate() {
-    if (!lastPreview || previewedFingerprint !== selectionFingerprint()) {
-      window.alert(i18n.previewRequired);
-      invalidateGenerate(i18n.selectionChanged);
-      return;
-    }
-    var statusNow = currentStatus();
-    var form = collectForm();
-    var createItems = (lastPreview.create || []).slice();
-    if (form.create_missing_parents === '1' && lastPreview.missing_parents && lastPreview.missing_parents.length) {
-      lastPreview.missing_parents.forEach(function (p) {
-        var parts = String(p.identity || '').split('|');
-        if (parts.length < 5) return;
-        createItems.unshift({
-          type: parts[0],
-          lang: parts[4],
-          country_id: parts[1],
-          city_id: parts[2],
-          service_id: parts[3],
-          identity: p.identity,
-          url: p.url,
-          title: (p.type || 'parent') + ' — أب'
-        });
-      });
-    }
-    var seen = {};
-    createItems = createItems.filter(function (item) {
-      if (!item.identity || seen[item.identity]) return false;
-      seen[item.identity] = true;
-      return true;
-    });
-
-    if (statusNow === 'publish' && form.publish_ack !== '1') {
-      window.alert(i18n.publishAckRequired);
-      return;
-    }
-    if (!createItems.length) {
-      window.alert(i18n.nothingToCreate);
-      return;
-    }
-
-    var message = (i18n.confirmTitle || 'تأكيد التوليد') + '\n\n' +
-      (i18n.language || 'اللغة') + ': ' + langLabel(form.lang) + '\n' +
-      (i18n.status || 'الحالة') + ': ' + statusLabel(statusNow) + '\n' +
-      (i18n.pageTypes || 'أنواع الصفحات') + ': ' + typeLabels(form.types) + '\n' +
-      (i18n.pagesToCreate || 'عدد الصفحات المراد إنشاؤها') + ': ' + createItems.length + '\n\n' +
-      (i18n.confirmProceed || 'هل تريد إنشاء هذه الصفحات الآن؟');
-    if (!window.confirm(message)) return;
-
-    var batches = chunk(createItems, MaxArtLocationsAdmin.batchSize || 5);
-    var report = { created: [], skipped: [], failed: [] };
-    var done = 0;
-    var total = createItems.length;
-    setProgress(0, total, i18n.progress || 'جاري التوليد…');
-
-    function sendBatch(index) {
-      if (index >= batches.length) {
-        setProgress(total, total, i18n.done || 'انتهى التوليد.');
-        var html = '<h2>' + (i18n.reportTitle || 'تقرير التوليد') + '</h2>';
-        html += renderSection(i18n.created || 'تم إنشاؤها', report.created, ['Title', 'View', 'Edit', 'Identity']);
-        html += renderSection(i18n.skipped || 'تم تخطّيها', report.skipped, ['Identity', 'Reason', 'View']);
-        html += renderSection(i18n.failed || 'فشلت', report.failed, ['Identity', 'Reason']);
-        $('#maxart-preview-out').html(html);
-        invalidateGenerate(i18n.previewRequired);
-        return;
-      }
-      post({
-        action: 'maxart_generate_batch',
-        nonce: MaxArtLocationsAdmin.generateNonce,
-        status: statusNow,
-        publish_ack: form.publish_ack,
-        create_missing_parents: form.create_missing_parents,
-        items: batches[index].map(function (i) { return i.identity; })
-      }).done(function (resp) {
-        if (!resp || !resp.success) {
-          batches[index].forEach(function (item) {
-            report.failed.push({ identity: item.identity, reason: (resp && resp.data && resp.data.message) || (i18n.batchFailed || 'فشلت الدفعة') });
-          });
-        } else {
-          var r = resp.data.results || {};
-          (r.created || []).forEach(function (row) { report.created.push(row); });
-          (r.skipped || []).forEach(function (row) { report.skipped.push(row); });
-          (r.failed || []).forEach(function (row) { report.failed.push(row); });
-        }
-        done += batches[index].length;
-        setProgress(done, total, i18n.progress || 'جاري التوليد…');
-        sendBatch(index + 1);
-      }).fail(function (e1) {
-        post({
-          action: 'maxart_generate_batch',
-          nonce: MaxArtLocationsAdmin.generateNonce,
-          status: statusNow,
-          publish_ack: form.publish_ack,
-          create_missing_parents: form.create_missing_parents,
-          items: batches[index].map(function (i) { return i.identity; })
-        }).done(function (resp) {
-          if (resp && resp.success) {
-            var r = resp.data.results || {};
-            (r.created || []).forEach(function (row) { report.created.push(row); });
-            (r.skipped || []).forEach(function (row) { report.skipped.push(row); });
-            (r.failed || []).forEach(function (row) { report.failed.push(row); });
-          } else {
-            batches[index].forEach(function (item) {
-              report.failed.push({ identity: item.identity, reason: respMessage(resp, i18n.batchFailedRetry || 'فشلت الدفعة بعد إعادة المحاولة') });
-            });
-          }
-          done += batches[index].length;
-          setProgress(done, total, i18n.progress || 'جاري التوليد…');
-          sendBatch(index + 1);
-        }).fail(function (e2) {
-          if (!report.created.length && !report.skipped.length && index === 0) {
-            $('#maxart-preview-out').empty().append($('<p class="maxart-bad">').text((i18n.ajaxError || 'خطأ في الاتصال (AJAX).') + ' ' + errDetail(e2) + ' — سيتم التوليد كنموذج عادي.'));
-            lastPreview = { server: true, create: [] };
-            $('#maxart-do').val('generate');
-            $('#maxart-generator-form').off('submit.maxart');
-            var formEl = document.getElementById('maxart-generator-form');
-            if (formEl) formEl.submit();
-            return;
-          }
-          batches[index].forEach(function (item) {
-            report.failed.push({ identity: item.identity, reason: (i18n.networkRetry || 'خطأ شبكة بعد إعادة المحاولة') + ' — ' + errDetail(e2) });
-          });
-          done += batches[index].length;
-          setProgress(done, total, i18n.progress || 'جاري التوليد…');
-          sendBatch(index + 1);
-        });
-      });
-    }
-    sendBatch(0);
   }
 
   $(function () {
@@ -351,14 +249,8 @@
       if (String($('#maxart-generator-form').attr('data-server-preview') || '') === '1') {
         previewedFingerprint = selectionFingerprint();
         lastPreview = { server: true, create: [] };
+        previewCreateCount = parseInt(String($('#maxart-generator-form').attr('data-create-count') || '0'), 10) || 0;
         refreshGenerateAvailability();
-      }
-
-      function submitNative(action) {
-        $('#maxart-do').val(action);
-        $('#maxart-generator-form').off('submit.maxart');
-        var form = document.getElementById('maxart-generator-form');
-        if (form) form.submit();
       }
 
       $('#maxart-generator-form').on('submit.maxart', function (e) {
@@ -370,38 +262,21 @@
           return;
         }
         if (action !== 'generate') return;
-        if (!previewedFingerprint || previewedFingerprint !== selectionFingerprint()) {
-          e.preventDefault();
-          window.alert(i18n.previewRequired);
-          return;
-        }
-        if (lastPreview && !lastPreview.server) {
-          e.preventDefault();
-          runGenerate();
-          return;
-        }
-        var statusNow = currentStatus();
-        var form = collectForm();
-        if (statusNow === 'publish' && form.publish_ack !== '1') {
-          e.preventDefault();
-          window.alert(i18n.publishAckRequired);
-          return;
-        }
-        var message = (i18n.confirmTitle || 'تأكيد التوليد') + '\n\n' +
-          (i18n.language || 'اللغة') + ': ' + langLabel(form.lang) + '\n' +
-          (i18n.status || 'الحالة') + ': ' + statusLabel(statusNow) + '\n\n' +
-          (i18n.confirmProceed || 'هل تريد إنشاء هذه الصفحات الآن؟');
-        if (!window.confirm(message)) e.preventDefault();
+        e.preventDefault();
+        requestGenerate();
       });
 
       $('#maxart-run-generate').on('click', function (e) {
         e.preventDefault();
-        if (lastPreview && lastPreview.server) {
-          $('#maxart-do').val('generate');
-          $('#maxart-generator-form').trigger('submit');
-          return;
-        }
-        runGenerate();
+        requestGenerate();
+      });
+      $('#maxart-confirm-generate').on('click', function () {
+        setGenerateStatus('جاري التوليد…', false);
+        submitNative('generate');
+      });
+      $('#maxart-cancel-generate').on('click', function () {
+        hideGenerateConfirm();
+        setGenerateStatus('أُلغي التوليد. لم تُنشأ صفحات.', true);
       });
       $('#maxart-run-preview').on('click', function (e) {
         e.preventDefault();
@@ -409,7 +284,8 @@
         var data = collectForm();
         data.action = 'maxart_preview_generate';
         data.nonce = MaxArtLocationsAdmin.previewNonce;
-        setGenerateEnabled(false);
+        hideGenerateConfirm();
+        setGenerateStatus('', false);
         $('#maxart-preview-out').html('<p>' + (i18n.runningPreview || 'جاري تشغيل معاينة للقراءة فقط…') + '</p>');
         post(data).done(function (resp) {
           if (!resp || !resp.success) {
@@ -420,6 +296,11 @@
           var d = resp.data;
           lastPreview = d;
           previewedFingerprint = fingerprint;
+          previewCreateCount = (d.create || []).length;
+          if (collectForm().create_missing_parents === '1') {
+            previewCreateCount += (d.missing_parents || []).length;
+          }
+          $('#maxart-generator-form').attr('data-empty-reason', d.empty_reason || '');
           refreshGenerateAvailability();
           var html = '<p><strong>' + (i18n.previewOnly || '') + '</strong></p>';
           if (d.selection) {

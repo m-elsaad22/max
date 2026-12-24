@@ -343,9 +343,19 @@ final class MaxArt_Locations_Admin {
 			$saved = array();
 		}
 		$preview = get_transient( MaxArt_Locations_Generator::preview_transient_key() );
-		$server_preview = ( 'preview' === $step && is_array( $preview ) && ! empty( $preview['fingerprint'] ) ) ? '1' : '0';
+		$has_preview = is_array( $preview ) && ! empty( $preview['fingerprint'] ) && is_array( $preview['plan'] ?? null );
+		$server_preview = $has_preview ? '1' : '0';
+		$create_count = 0;
+		if ( $has_preview ) {
+			$create_count = count( $preview['plan']['create'] ?? array() );
+			$saved_parents = ! is_array( $saved ) || ! array_key_exists( 'parents', $saved ) || '1' === (string) $saved['parents'];
+			if ( $saved_parents ) {
+				$create_count += count( $preview['plan']['missing_parents'] ?? array() );
+			}
+		}
+		$empty_reason = $has_preview ? (string) ( $preview['plan']['empty_reason'] ?? '' ) : '';
 
-		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off" data-server-preview="' . esc_attr( $server_preview ) . '">';
+		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off" data-server-preview="' . esc_attr( $server_preview ) . '" data-create-count="' . esc_attr( (string) $create_count ) . '" data-empty-reason="' . esc_attr( $empty_reason ) . '">';
 		wp_nonce_field( 'maxart_generator_form' );
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
 		echo '<input type="hidden" name="maxart_do" id="maxart-do" value="" />';
@@ -404,37 +414,38 @@ final class MaxArt_Locations_Admin {
 		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack"><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
 		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button></p>';
-		echo '<p id="maxart-generate-hint" class="description">زر التوليد يبقى معطّلاً حتى تطابق المعاينة التحديد الحالي. إذا تعذّر الاتصال السريع، تُرسل المعاينة والتوليد كنموذج عادي.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="button" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
+		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
+		echo '<p id="maxart-generate-hint" class="description">بعد المعاينة اضغط توليد، ثم أكّد من الزر الظاهر تحت الأزرار. التوليد يُرسل كنموذج عادي حتى لو تعذّر الاتصال السريع.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
 		echo '<div id="maxart-progress" class="maxart-progress" hidden><div class="maxart-progress-bar"><span></span></div><p class="maxart-progress-text"></p></div>';
 		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
 	}
 
 	private static function render_saved_generator_output(): void {
 		$step = isset( $_GET['maxart_step'] ) ? sanitize_key( wp_unslash( (string) $_GET['maxart_step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( 'preview' === $step ) {
-			$stored = get_transient( MaxArt_Locations_Generator::preview_transient_key() );
-			if ( is_array( $stored ) && isset( $stored['plan'] ) && is_array( $stored['plan'] ) ) {
-				$plan = $stored['plan'];
-				echo '<div class="maxart-preview"><p><strong>المعاينة للقراءة فقط — لا تُنشئ أي صفحات.</strong></p>';
-				$selection = is_array( $plan['selection'] ?? null ) ? $plan['selection'] : array();
-				printf(
-					'<p>الاختيار الذي وصل: دول %d · مدن %d · خدمات %d · اللغة %s</p>',
-					(int) ( $selection['countries'] ?? 0 ),
-					(int) ( $selection['cities'] ?? 0 ),
-					(int) ( $selection['services'] ?? 0 ),
-					esc_html( (string) ( $selection['lang'] ?? 'ar' ) )
-				);
-				if ( ! empty( $plan['empty_reason'] ) ) {
-					echo '<div class="notice notice-error"><p>' . esc_html( (string) $plan['empty_reason'] ) . '</p></div>';
-				}
-				printf( '<p>صفحات الموقع الحالية: %d · سيتم إنشاؤها: %d · تخطّي: %d · محظورة: %d · تعارضات: %d</p>', (int) ( $stored['pages'] ?? 0 ), count( $plan['create'] ), count( $plan['skip'] ), count( $plan['blocked'] ), count( $plan['conflicts'] ) );
-				self::render_plan_table( 'سيتم إنشاؤها', $plan['create'], array( 'type', 'lang', 'title', 'url' ) );
-				self::render_plan_table( 'تخطّي', $plan['skip'], array( 'type', 'lang', 'url', 'reason' ) );
-				self::render_plan_table( 'محظورة', $plan['blocked'], array( 'type', 'lang', 'url', 'reason' ) );
-				self::render_plan_table( 'تعارضات', $plan['conflicts'], array( 'type', 'lang', 'url', 'reason' ) );
-				self::render_plan_table( 'صفحات أب ناقصة', $plan['missing_parents'] ?? array(), array( 'type', 'lang', 'url', 'reason' ) );
-				echo '<p>بعد مراجعة القائمة اضغط <strong>توليد</strong>. الصفحات تُنشأ كمسودة ما لم تختر منشورة.</p></div>';
+		$stored_preview = get_transient( MaxArt_Locations_Generator::preview_transient_key() );
+		if ( 'generated' !== $step && is_array( $stored_preview ) && isset( $stored_preview['plan'] ) && is_array( $stored_preview['plan'] ) ) {
+			$stored = $stored_preview;
+			$plan = $stored['plan'];
+			echo '<div class="maxart-preview"><p><strong>المعاينة للقراءة فقط — لا تُنشئ أي صفحات.</strong></p>';
+			$selection = is_array( $plan['selection'] ?? null ) ? $plan['selection'] : array();
+			printf(
+				'<p>الاختيار الذي وصل: دول %d · مدن %d · خدمات %d · اللغة %s</p>',
+				(int) ( $selection['countries'] ?? 0 ),
+				(int) ( $selection['cities'] ?? 0 ),
+				(int) ( $selection['services'] ?? 0 ),
+				esc_html( (string) ( $selection['lang'] ?? 'ar' ) )
+			);
+			if ( ! empty( $plan['empty_reason'] ) ) {
+				echo '<div class="notice notice-error"><p>' . esc_html( (string) $plan['empty_reason'] ) . '</p></div>';
 			}
+			printf( '<p>صفحات الموقع الحالية: %d · سيتم إنشاؤها: %d · تخطّي: %d · محظورة: %d · تعارضات: %d</p>', (int) ( $stored['pages'] ?? 0 ), count( $plan['create'] ), count( $plan['skip'] ), count( $plan['blocked'] ), count( $plan['conflicts'] ) );
+			self::render_plan_table( 'سيتم إنشاؤها', $plan['create'], array( 'type', 'lang', 'title', 'url' ) );
+			self::render_plan_table( 'تخطّي', $plan['skip'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'محظورة', $plan['blocked'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'تعارضات', $plan['conflicts'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'صفحات أب ناقصة', $plan['missing_parents'] ?? array(), array( 'type', 'lang', 'url', 'reason' ) );
+			echo '<p>بعد مراجعة القائمة اضغط <strong>توليد</strong> ثم <strong>تأكيد التوليد</strong>. الصفحات تُنشأ كمسودة ما لم تختر منشورة.</p></div>';
 		}
 		if ( 'generated' === $step ) {
 			$report = get_transient( MaxArt_Locations_Generator::report_transient_key() );

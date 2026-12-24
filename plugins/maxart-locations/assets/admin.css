@@ -39,6 +39,13 @@
   background: #fcf9e8;
 }
 .maxart-wrap #maxart-generate-hint { margin-top: 8px; }
+.maxart-wrap .maxart-generate-confirm {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #2271b1;
+  background: #f0f6fc;
+}
+.maxart-wrap #maxart-generate-status { display: block; margin-top: 8px; }
 .maxart-wrap .maxart-progress { margin: 16px 0; }
 .maxart-wrap .maxart-progress-bar {
   height: 12px;

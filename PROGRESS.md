@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Plugin 1.0.6** — City selection includes its country, so Preview is not an empty list. ZIP: `dist/maxart-locations-1.0.6.zip`. Agent did **not** Generate on the live site.
+**Plugin 1.0.7** — Generate stays clickable, confirms on the page, and submits a normal admin form. ZIP: `dist/maxart-locations-1.0.7.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.
