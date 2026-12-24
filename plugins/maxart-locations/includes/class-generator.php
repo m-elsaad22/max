@@ -6,6 +6,267 @@ final class MaxArt_Locations_Generator {
 		add_action( 'wp_ajax_maxart_preview_generate', array( __CLASS__, 'ajax_preview' ) );
 		add_action( 'wp_ajax_maxart_generate_batch', array( __CLASS__, 'ajax_generate_batch' ) );
 		add_action( 'wp_ajax_maxart_ping', array( __CLASS__, 'ajax_ping' ) );
+		add_action( 'admin_post_maxart_generator_submit', array( __CLASS__, 'handle_form_submit' ) );
+	}
+
+	/**
+	 * Non-AJAX fallback: preview and generate work even when admin-ajax is blocked.
+	 */
+	public static function handle_form_submit(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'غير مسموح.' );
+		}
+		check_admin_referer( 'maxart_generator_form' );
+
+		$do = isset( $_POST['maxart_do'] ) ? sanitize_key( wp_unslash( (string) $_POST['maxart_do'] ) ) : '';
+
+		if ( 'continue' === $do ) {
+			self::process_form_job();
+		}
+
+		$selection   = self::selection_from_request();
+		$fingerprint = self::fingerprint_selection( $selection );
+		self::store_selection( $selection );
+
+		if ( 'preview' === $do ) {
+			try {
+				$plan = self::build_plan_from_request();
+			} catch ( \Throwable $e ) {
+				self::store_form_error( 'تعذّر بناء المعاينة: ' . $e->getMessage() );
+				self::redirect_generator( 'error' );
+			}
+			self::store_preview( $fingerprint, $plan, $selection );
+			self::redirect_generator( 'preview' );
+		}
+
+		if ( 'generate' !== $do ) {
+			self::redirect_generator( 'bad' );
+		}
+
+		$stored = get_transient( self::preview_transient_key() );
+		if ( ! is_array( $stored ) || ( $stored['fingerprint'] ?? '' ) !== $fingerprint ) {
+			self::redirect_generator( 'need_preview' );
+		}
+
+		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : 'draft';
+		if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
+			$status = 'draft';
+		}
+		if ( 'publish' === $status ) {
+			$ack = isset( $_POST['publish_ack'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['publish_ack'] ) ) : '';
+			if ( '1' !== $ack ) {
+				self::redirect_generator( 'need_ack' );
+			}
+		}
+
+		$plan           = is_array( $stored['plan'] ?? null ) ? $stored['plan'] : self::build_plan_from_request();
+		$create_parents = ! empty( $_POST['create_missing_parents'] );
+		$items          = self::items_to_create( $plan, $create_parents );
+		if ( ! $items ) {
+			set_transient(
+				self::report_transient_key(),
+				array(
+					'created' => array(),
+					'skipped' => array(),
+					'failed'  => array(),
+					'empty'   => true,
+				),
+				30 * MINUTE_IN_SECONDS
+			);
+			self::redirect_generator( 'generated' );
+		}
+
+		set_transient(
+			self::job_transient_key(),
+			array(
+				'items'          => $items,
+				'status'         => $status,
+				'create_parents' => $create_parents,
+				'results'        => array(
+					'created' => array(),
+					'skipped' => array(),
+					'failed'  => array(),
+				),
+			),
+			HOUR_IN_SECONDS
+		);
+		self::process_form_job();
+	}
+
+	public static function preview_transient_key(): string {
+		return 'maxart_preview_' . get_current_user_id();
+	}
+
+	public static function report_transient_key(): string {
+		return 'maxart_report_' . get_current_user_id();
+	}
+
+	public static function job_transient_key(): string {
+		return 'maxart_job_' . get_current_user_id();
+	}
+
+	public static function selection_transient_key(): string {
+		return 'maxart_selection_' . get_current_user_id();
+	}
+
+	public static function error_transient_key(): string {
+		return 'maxart_form_error_' . get_current_user_id();
+	}
+
+	/**
+	 * @param array<string,mixed> $plan
+	 */
+	public static function store_preview( string $fingerprint, array $plan, array $selection ): void {
+		set_transient(
+			self::preview_transient_key(),
+			array(
+				'fingerprint' => $fingerprint,
+				'plan'        => $plan,
+				'pages'       => self::count_pages(),
+				'selection'   => $selection,
+			),
+			30 * MINUTE_IN_SECONDS
+		);
+	}
+
+	/** @return array{countries:list<int>,cities:list<int>,services:list<int>,types:list<string>,lang:string,parents:string,status:string} */
+	public static function selection_from_request(): array {
+		$countries = isset( $_POST['countries'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['countries'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$cities    = isset( $_POST['cities'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['cities'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$services  = isset( $_POST['services'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['services'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$types     = isset( $_POST['types'] ) ? array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['types'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$lang      = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( (string) $_POST['lang'] ) ) : 'ar'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! in_array( $lang, array( 'ar', 'en', 'both' ), true ) ) {
+			$lang = 'ar';
+		}
+		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : 'draft'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! in_array( $status, array( 'draft', 'publish' ), true ) ) {
+			$status = 'draft';
+		}
+		sort( $countries );
+		sort( $cities );
+		sort( $services );
+		sort( $types );
+		return array(
+			'countries' => $countries,
+			'cities'    => $cities,
+			'services'  => $services,
+			'types'     => $types,
+			'lang'      => $lang,
+			'parents'   => ! empty( $_POST['create_missing_parents'] ) ? '1' : '0', // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			'status'    => $status,
+		);
+	}
+
+	/** @param array{countries:list<int>,cities:list<int>,services:list<int>,types:list<string>,lang:string,parents:string,status?:string} $selection */
+	public static function fingerprint_selection( array $selection ): string {
+		return md5(
+			wp_json_encode(
+				array(
+					$selection['countries'],
+					$selection['cities'],
+					$selection['services'],
+					$selection['types'],
+					$selection['lang'],
+					$selection['parents'],
+				)
+			)
+		);
+	}
+
+	public static function selection_fingerprint_from_request(): string {
+		return self::fingerprint_selection( self::selection_from_request() );
+	}
+
+	/** @param array<string,mixed> $selection */
+	public static function store_selection( array $selection ): void {
+		set_transient( self::selection_transient_key(), $selection, 30 * MINUTE_IN_SECONDS );
+	}
+
+	public static function store_form_error( string $message ): void {
+		set_transient( self::error_transient_key(), $message, 10 * MINUTE_IN_SECONDS );
+	}
+
+	/**
+	 * @param array<string,mixed> $plan
+	 * @return list<array<string,mixed>>
+	 */
+	private static function items_to_create( array $plan, bool $create_parents ): array {
+		$items = isset( $plan['create'] ) && is_array( $plan['create'] ) ? $plan['create'] : array();
+		if ( $create_parents && ! empty( $plan['missing_parents'] ) && is_array( $plan['missing_parents'] ) ) {
+			foreach ( $plan['missing_parents'] as $parent ) {
+				$parsed = self::item_from_identity( (string) ( $parent['identity'] ?? '' ) );
+				if ( $parsed ) {
+					array_unshift( $items, $parsed );
+				}
+			}
+		}
+		$ready = array();
+		$seen  = array();
+		foreach ( $items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$identity = (string) ( $item['identity'] ?? '' );
+			if ( '' === $identity || isset( $seen[ $identity ] ) ) {
+				continue;
+			}
+			$seen[ $identity ] = true;
+			$ready[]           = $item;
+		}
+		return $ready;
+	}
+
+	private static function process_form_job(): void {
+		$job = get_transient( self::job_transient_key() );
+		if ( ! is_array( $job ) || empty( $job['items'] ) || ! is_array( $job['items'] ) ) {
+			self::redirect_generator( 'need_preview' );
+		}
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 60 );
+		}
+
+		$status         = in_array( (string) ( $job['status'] ?? '' ), array( 'draft', 'publish' ), true ) ? (string) $job['status'] : 'draft';
+		$create_parents = ! empty( $job['create_parents'] );
+		$results        = is_array( $job['results'] ?? null ) ? $job['results'] : array( 'created' => array(), 'skipped' => array(), 'failed' => array() );
+		$chunk          = (int) MaxArt_Locations_Settings::get( 'batch_size', 5 );
+		$chunk          = max( 1, min( 10, $chunk ) );
+		$batch          = array_splice( $job['items'], 0, $chunk );
+
+		foreach ( $batch as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$identity = (string) ( $item['identity'] ?? '' );
+			try {
+				$outcome = self::create_one( $item, $status, $create_parents );
+			} catch ( \Throwable $e ) {
+				$outcome = array(
+					'status'   => 'failed',
+					'identity' => $identity,
+					'reason'   => 'خطأ: ' . $e->getMessage(),
+				);
+			}
+			$bucket              = in_array( $outcome['status'] ?? '', array( 'created', 'skipped', 'failed' ), true ) ? $outcome['status'] : 'failed';
+			$results[ $bucket ][] = $outcome;
+		}
+
+		if ( ! empty( $job['items'] ) ) {
+			$job['results'] = $results;
+			set_transient( self::job_transient_key(), $job, HOUR_IN_SECONDS );
+			self::redirect_generator( 'continue' );
+		}
+
+		delete_transient( self::job_transient_key() );
+		delete_transient( self::preview_transient_key() );
+		set_transient( self::report_transient_key(), $results, 30 * MINUTE_IN_SECONDS );
+		self::redirect_generator( 'generated' );
+	}
+
+	private static function redirect_generator( string $flag ): void {
+		wp_safe_redirect( add_query_arg( array( 'page' => 'maxart-locations-generator', 'maxart_step' => $flag ), admin_url( 'admin.php' ) ) );
+		exit;
 	}
 
 	/**
@@ -85,6 +346,9 @@ final class MaxArt_Locations_Generator {
 		} catch ( \Throwable $e ) {
 			self::send_clean( false, array( 'message' => 'تعذّر بناء المعاينة: ' . $e->getMessage() ), 500 );
 		}
+		$selection = self::selection_from_request();
+		self::store_selection( $selection );
+		self::store_preview( self::fingerprint_selection( $selection ), $plan, $selection );
 		$before = self::count_pages();
 		$after  = self::count_pages();
 		self::send_clean(

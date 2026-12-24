@@ -2,9 +2,15 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.0.5 ==
+* Preview and Generate also work as a normal admin form when admin-ajax is blocked
+* Generator shows current generated-page count and how many services lack an English name
+* Arabic generation does not require English names; English pages stay blocked without them
+* Form generation continues in small batches and prints a visible report
 
 == 1.0.4 ==
 * AJAX hardening: clean JSON even if other plugins print notices, PHP fatals returned as readable errors, compact payload (identities only)
