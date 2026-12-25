@@ -21,6 +21,15 @@ final class MaxArt_Locations_Seed {
 		if ( get_option( self::CATALOG_OPTION ) ) {
 			return;
 		}
+		// Live catalogs are already imported. Mark the upgrade done instead of
+		// rebuilding thousands of terms during a dashboard request.
+		if ( self::catalog_already_imported() ) {
+			update_option( self::CATALOG_OPTION, time(), false );
+			return;
+		}
+		if ( ! self::catalog_upgrade_allowed() ) {
+			return;
+		}
 		if ( function_exists( 'set_time_limit' ) ) {
 			set_time_limit( 300 );
 		}
@@ -31,6 +40,26 @@ final class MaxArt_Locations_Seed {
 		if ( $services_ready ) {
 			update_option( self::CATALOG_OPTION, time(), false );
 		}
+	}
+
+	private static function catalog_already_imported(): bool {
+		if ( ! taxonomy_exists( MaxArt_Locations_Taxonomy::TAXONOMY ) ) {
+			return false;
+		}
+		$count = wp_count_terms(
+			array(
+				'taxonomy'   => MaxArt_Locations_Taxonomy::TAXONOMY,
+				'hide_empty' => false,
+			)
+		);
+		return ! is_wp_error( $count ) && (int) $count >= 100;
+	}
+
+	private static function catalog_upgrade_allowed(): bool {
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return true;
+		}
+		return doing_action( 'activate_' . plugin_basename( MAXART_LOCATIONS_FILE ) );
 	}
 
 	private static function merge_person_keywords(): void {

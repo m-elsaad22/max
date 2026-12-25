@@ -2,9 +2,13 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.1.3 ==
+* Dashboard no longer rebuilds the location catalog on every admin request
+* Country switching moved from the bottom bar to a header icon
 
 == 1.1.2 ==
 * Service page titles no longer add the word شركة
