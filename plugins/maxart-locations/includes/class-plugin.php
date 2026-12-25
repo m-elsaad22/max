@@ -22,6 +22,7 @@ final class MaxArt_Locations_Plugin {
 		MaxArt_Locations_Seo::init();
 		MaxArt_Locations_Kayan_I18n_Bridge::init();
 		MaxArt_Locations_Generator::init();
+		MaxArt_Locations_Country_Home::init();
 		MaxArt_Locations_Undo::init();
 		if ( is_admin() ) {
 			MaxArt_Locations_Admin::init();

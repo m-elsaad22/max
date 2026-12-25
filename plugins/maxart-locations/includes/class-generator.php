@@ -976,6 +976,9 @@ final class MaxArt_Locations_Generator {
 			if ( '1' === (string) get_post_meta( $page->ID, '_maxart_generated', true ) ) {
 				return '';
 			}
+			if ( '1' === (string) get_post_meta( $page->ID, MaxArt_Locations_Country_Home::META, true ) && 'country' === (string) ( $item['type'] ?? '' ) ) {
+				return '';
+			}
 			return 'URL path occupied by existing page #' . $page->ID . ' (' . $page->post_title . ')';
 		}
 		return '';
@@ -994,6 +997,15 @@ final class MaxArt_Locations_Generator {
 		$identity = self::identity( $type, $lang, $country_id, $city_id, $service_id );
 
 		$existing = self::find_by_identity( $identity );
+		if ( ! $existing && 'country' === $type ) {
+			$country_for_home = get_term( $country_id, MaxArt_Locations_Taxonomy::TAXONOMY );
+			if ( $country_for_home instanceof WP_Term ) {
+				$home = get_page_by_path( $country_for_home->slug );
+				if ( $home instanceof WP_Post && '1' === (string) get_post_meta( $home->ID, MaxArt_Locations_Country_Home::META, true ) ) {
+					$existing = (int) $home->ID;
+				}
+			}
+		}
 		if ( $existing ) {
 			MaxArt_Locations_Featured_Image::assign( $existing );
 			return array(

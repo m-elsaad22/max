@@ -10,3 +10,4 @@
 8. **Undo** trashes generated pages only; it does not delete terms, service meta, or settings.
 9. **Agent never runs Generate on production.** Local/staging testing is the supported verification path before you click Generate yourself.
 10. Re-activation does not re-seed when `maxart_locations_seeded_v1` is set; slug upsert still avoids duplicates if seed is forced in code.
+11. Country homepages reuse the live main homepage HTML. If the server cannot request the homepage, the country page keeps its normal page content.

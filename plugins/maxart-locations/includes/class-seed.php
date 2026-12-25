@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class MaxArt_Locations_Seed {
 	public const OPTION_KEY     = 'maxart_locations_seeded_v1';
-	public const CATALOG_OPTION = 'maxart_locations_catalog_v5';
+	public const CATALOG_OPTION = 'maxart_locations_catalog_v6';
 
 	public static function run_once(): void {
 		if ( ! get_option( self::OPTION_KEY ) ) {
@@ -210,6 +210,7 @@ final class MaxArt_Locations_Seed {
 		$by_title = array();
 		foreach ( $existing as $post ) {
 			$by_title[ self::normalize_title( $post->post_title ) ] = $post;
+			$by_title[ self::normalize_title( self::bare_service_title( $post->post_title ) ) ] = $post;
 		}
 		foreach ( $services as $service ) {
 			if ( ! is_array( $service ) ) {
@@ -224,6 +225,7 @@ final class MaxArt_Locations_Seed {
 			$key = self::normalize_title( $title );
 			if ( isset( $by_title[ $key ] ) ) {
 				$post_id = (int) $by_title[ $key ]->ID;
+				self::maybe_update_service_slug( $post_id, $slug );
 			} else {
 				$post_id = wp_insert_post(
 					array(
@@ -247,6 +249,47 @@ final class MaxArt_Locations_Seed {
 			MaxArt_Locations_Featured_Image::assign( $post_id );
 		}
 		return true;
+	}
+
+	private static function bare_service_title( string $title ): string {
+		$title = trim( $title );
+		foreach ( array( 'شركة ', 'مكتب ', 'ورشة ', 'مصنع ' ) as $prefix ) {
+			if ( str_starts_with( $title, $prefix ) ) {
+				return trim( mb_substr( $title, mb_strlen( $prefix ) ) );
+			}
+		}
+		return $title;
+	}
+
+	private static function maybe_update_service_slug( int $post_id, string $slug ): void {
+		if ( '' === $slug ) {
+			return;
+		}
+		$post = get_post( $post_id );
+		if ( ! $post instanceof WP_Post || $post->post_name === $slug ) {
+			return;
+		}
+		$preserved = array(
+			'building-maintenance',
+			'gas-leak-detection',
+			'ac-maintenance',
+			'painting',
+			'plumbing',
+			'electrical',
+			'umbrellas-shutters',
+			'blacksmith',
+			'roof-insulation',
+			'leak-detection',
+		);
+		if ( in_array( $post->post_name, $preserved, true ) ) {
+			return;
+		}
+		wp_update_post(
+			array(
+				'ID'        => $post_id,
+				'post_name' => $slug,
+			)
+		);
 	}
 
 	private static function normalize_title( string $title ): string {

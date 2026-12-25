@@ -166,13 +166,13 @@ final class MaxArt_Locations_Admin {
 		self::notice_from_query();
 		self::section_help(
 			'ما هذا القسم؟',
-			'يعرض خدمات قالب كيان الحالية. صنّف كل خدمة: «شركة» فيُضاف قبل اسمها كلمة شركة في عنوان الصفحة (مثل: شركة تنظيف)، أو «شخص / حرفي» فيبقى الاسم كما هو (مثل: نجار، سباك). الاسم الإنجليزي مطلوب قبل توليد الصفحات الإنجليزية.'
+			'يعرض خدمات قالب كيان الحالية. عنوان الصفحة يستخدم اسم الخدمة بدون كلمة شركة. الاستقدام يظهر كمكتب، وأعمال الحدادة والنجارة كورشة، والتصنيع كمصنع. التصنيف يحدد قالب المحتوى فقط. الاسم الإنجليزي مطلوب قبل توليد الصفحات الإنجليزية.'
 		);
 		printf( '<p class="maxart-summary"><span class="maxart-chip maxart-chip-company">شركات: %d</span> <span class="maxart-chip maxart-chip-person">أشخاص / حرفيون: %d</span></p>', (int) $company, (int) $person );
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off">';
 		wp_nonce_field( 'maxart_save_service_kinds' );
 		echo '<input type="hidden" name="action" value="maxart_save_service_kinds" />';
-		echo '<p class="maxart-bulk"><button type="button" class="button" data-maxart-kind-all="company">تعيين الكل: شركة</button> <button type="button" class="button" data-maxart-kind-all="person">تعيين الكل: شخص / حرفي</button> <button type="button" class="button" data-maxart-kind-all="auto">تعيين الكل: تلقائي</button></p>';
+		echo '<p class="maxart-bulk"><button type="button" class="button" data-maxart-kind-all="company">تعيين الكل: خدمة عامة</button> <button type="button" class="button" data-maxart-kind-all="person">تعيين الكل: شخص / حرفي</button> <button type="button" class="button" data-maxart-kind-all="auto">تعيين الكل: تلقائي</button></p>';
 		echo '<div class="maxart-table-scroll"><table class="widefat striped maxart-cards"><thead><tr><th>العنوان العربي</th><th>التصنيف</th><th>الاسم الظاهر في الصفحة (AR)</th><th>الاسم الإنجليزي</th><th>جاهزة للإنجليزية؟</th><th>الحالة</th><th></th></tr></thead><tbody>';
 		foreach ( $services as $service ) {
 			$id      = (int) $service->ID;
@@ -677,10 +677,10 @@ final class MaxArt_Locations_Admin {
 
 		self::section_help(
 			'تقسيم الخدمات: شركات وحرفيون',
-			'الخدمات المصنّفة «شركة» يُضاف قبل اسمها الكلمة أدناه (مثل: شركة تنظيف). الخدمات المصنّفة «شخص / حرفي» تبقى بلا إضافة (نجار، سباك…). التصنيف التلقائي يقرأ كلمات الحرفيين من القائمة. يمكنك تغيير تصنيف أي خدمة من صفحة «الخدمات».'
+			'عنوان الصفحة يستخدم اسم الخدمة كما هو، بدون كلمة شركة. الخدمات المصنّفة «شخص / حرفي» تستخدم قالب الحرفي. التصنيف التلقائي يقرأ كلمات الحرفيين من القائمة. يمكنك تغيير تصنيف أي خدمة من صفحة «الخدمات».'
 		);
-		self::field_text( 'company_prefix_ar', 'كلمة تُضاف قبل اسم الخدمة (عربي)', (string) $opt['company_prefix_ar'], 'الافتراضي: شركة' );
-		self::field_text( 'company_suffix_en', 'كلمة تُضاف بعد اسم الخدمة (إنجليزي)', (string) $opt['company_suffix_en'], 'الافتراضي: Company — مثال: Cleaning Company' );
+		self::field_text( 'company_prefix_ar', 'بادئة اختيارية لاسم الخدمة (عربي)', (string) $opt['company_prefix_ar'], 'اتركها فارغة. لا تُضاف كلمة شركة تلقائياً.' );
+		self::field_text( 'company_suffix_en', 'لاحقة اختيارية لاسم الخدمة (إنجليزي)', (string) $opt['company_suffix_en'], 'اتركها فارغة حتى لا تُضاف Company.' );
 		self::field_textarea( 'person_keywords_ar', 'كلمات الحرفيين للتصنيف التلقائي (كلمة في كل سطر)', (string) $opt['person_keywords_ar'], 'إذا احتوى عنوان الخدمة على إحدى هذه الكلمات تُعدّ حرفياً (بدون كلمة شركة).' );
 
 		self::section_help(

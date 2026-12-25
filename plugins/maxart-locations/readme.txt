@@ -2,9 +2,14 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.1.2 ==
+* Service page titles no longer add the word شركة
+* Catalog service URLs use English translations of the service name
+* Each country gets a homepage with the same sections as the main homepage and country-specific cities
 
 == 1.1.1 ==
 * Generated pages and seeded services get one of the three approved featured images when they have none
