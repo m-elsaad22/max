@@ -17,6 +17,9 @@ final class MaxArt_Locations_Generator {
 			wp_die( 'غير مسموح.' );
 		}
 		check_admin_referer( 'maxart_generator_form' );
+		if ( function_exists( 'wp_raise_memory_limit' ) ) {
+			wp_raise_memory_limit( 'admin' );
+		}
 
 		$do = isset( $_POST['maxart_do'] ) ? sanitize_key( wp_unslash( (string) $_POST['maxart_do'] ) ) : '';
 		self::record_attempt(
@@ -60,7 +63,6 @@ final class MaxArt_Locations_Generator {
 			self::redirect_generator( 'bad' );
 		}
 
-		$preview_matches = is_array( $stored ) && ( $token_ok || ( $stored['fingerprint'] ?? '' ) === $fingerprint );
 		self::store_selection( $selection );
 
 		$status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( (string) $_POST['status'] ) ) : 'draft';
@@ -74,24 +76,14 @@ final class MaxArt_Locations_Generator {
 			}
 		}
 
-		try {
-			$plan = ( $preview_matches && is_array( $stored['plan'] ?? null ) ) ? $stored['plan'] : self::build_plan_from_request();
-		} catch ( \Throwable $e ) {
-			self::store_form_error( 'تعذّر بدء التوليد: ' . $e->getMessage() );
-			self::redirect_generator( 'error' );
-		}
-		$create_parents = ! empty( $_POST['create_missing_parents'] );
-		$items          = self::items_to_create( $plan, $create_parents );
-		$totals         = is_array( $plan['totals'] ?? null ) ? $plan['totals'] : array();
-		$planned        = (int) ( $totals['create'] ?? count( $items ) );
-		if ( $planned < 1 && ! $items ) {
-			$reason = self::empty_plan_reason( $plan );
+		$reason = self::selection_block_reason( $selection );
+		if ( '' !== $reason ) {
 			self::record_attempt(
 				array(
 					'via'     => 'form',
 					'do'      => 'generate',
 					'result'  => 'empty',
-					'message' => $reason ? $reason : 'لا توجد صفحات جديدة للإنشاء.',
+					'message' => $reason,
 				)
 			);
 			set_transient(
@@ -107,6 +99,7 @@ final class MaxArt_Locations_Generator {
 			);
 			self::redirect_generator( 'generated' );
 		}
+		$create_parents = ! empty( $_POST['create_missing_parents'] );
 
 		set_transient(
 			self::job_transient_key(),
@@ -134,7 +127,7 @@ final class MaxArt_Locations_Generator {
 				'do'      => 'generate',
 				'result'  => 'started',
 				'message' => 'بدأ التوليد.',
-				'count'   => count( $items ),
+				'count'   => self::estimate_selection_size( $selection ),
 			)
 		);
 		self::process_form_job();
@@ -208,6 +201,8 @@ final class MaxArt_Locations_Generator {
 	public static function selection_from_request(): array {
 		$countries = isset( $_POST['countries'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['countries'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$cities    = isset( $_POST['cities'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['cities'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$cities    = array_merge( $cities, self::posted_id_list( 'maxart_cities' ) );
+		$countries = array_merge( $countries, self::posted_id_list( 'maxart_countries' ) );
 		$all_places = isset( $_POST['all_places'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['all_places'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		foreach ( $all_places as $country_id ) {
 			foreach ( MaxArt_Locations_Taxonomy::get_descendants( (int) $country_id ) as $place ) {
@@ -218,6 +213,7 @@ final class MaxArt_Locations_Generator {
 		$cities    = array_values( array_unique( array_filter( array_map( 'intval', $cities ) ) ) );
 		$countries = self::expand_countries_from_cities( $countries, $cities );
 		$services  = isset( $_POST['services'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['services'] ) ) ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$services  = array_merge( $services, self::posted_id_list( 'maxart_services' ) );
 		if ( ! empty( $_POST['all_services'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$services = array_map(
 				'intval',
@@ -275,6 +271,60 @@ final class MaxArt_Locations_Generator {
 
 	public static function selection_fingerprint_from_request(): string {
 		return self::fingerprint_selection( self::selection_from_request() );
+	}
+
+	/** @return list<int> */
+	private static function posted_id_list( string $key ): array {
+		if ( empty( $_POST[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			return array();
+		}
+		$raw = wp_unslash( $_POST[ $key ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( is_array( $raw ) ) {
+			return array_values( array_filter( array_map( 'absint', $raw ) ) );
+		}
+		$parts = preg_split( '/\s*,\s*/', (string) $raw ) ?: array();
+		return array_values( array_filter( array_map( 'absint', $parts ) ) );
+	}
+
+	/** @param array<string,mixed> $selection */
+	public static function selection_block_reason( array $selection ): string {
+		$countries = array_filter( array_map( 'intval', (array) ( $selection['countries'] ?? array() ) ) );
+		$cities    = array_filter( array_map( 'intval', (array) ( $selection['cities'] ?? array() ) ) );
+		$services  = array_filter( array_map( 'intval', (array) ( $selection['services'] ?? array() ) ) );
+		$types     = array_values( array_filter( array_map( 'sanitize_key', (array) ( $selection['types'] ?? array() ) ) ) );
+		if ( ! $countries && ! $cities ) {
+			return 'لم يصل أي اختيار للدولة أو المدينة. حدّد مدينة واحدة على الأقل ثم أعد المحاولة.';
+		}
+		if ( ! $types ) {
+			return 'لم يُحدد أي نوع صفحة. فعّل صفحة الدولة أو المدينة أو الخدمة ثم أعد المحاولة.';
+		}
+		if ( in_array( 'service', $types, true ) && ! $services && ! in_array( 'country', $types, true ) && ! in_array( 'city', $types, true ) ) {
+			return 'حدّد خدمة واحدة على الأقل لإنشاء صفحات الخدمة.';
+		}
+		if ( in_array( 'city', $types, true ) && ! $cities && ! in_array( 'country', $types, true ) && ! in_array( 'service', $types, true ) ) {
+			return 'صفحات المنطقة والمدينة والحي تحتاج اختيار موقع. حدّد مكاناً واحداً على الأقل.';
+		}
+		return '';
+	}
+
+	/** @param array<string,mixed> $selection */
+	public static function estimate_selection_size( array $selection ): int {
+		$countries = count( array_filter( array_map( 'intval', (array) ( $selection['countries'] ?? array() ) ) ) );
+		$cities    = count( array_filter( array_map( 'intval', (array) ( $selection['cities'] ?? array() ) ) ) );
+		$services  = count( array_filter( array_map( 'intval', (array) ( $selection['services'] ?? array() ) ) ) );
+		$types     = array_map( 'strval', (array) ( $selection['types'] ?? array() ) );
+		$langs     = 'both' === (string) ( $selection['lang'] ?? 'ar' ) ? 2 : 1;
+		$total     = 0;
+		if ( in_array( 'country', $types, true ) ) {
+			$total += $countries * $langs;
+		}
+		if ( in_array( 'city', $types, true ) ) {
+			$total += $cities * $langs;
+		}
+		if ( in_array( 'service', $types, true ) && $services > 0 ) {
+			$total += ( $cities > 0 ? $cities : $countries ) * $services * $langs;
+		}
+		return $total;
 	}
 
 	/** @param array<string,mixed> $selection */
@@ -485,7 +535,7 @@ final class MaxArt_Locations_Generator {
 				'selection'         => $plan['selection'] ?? array(),
 				'empty_reason'      => $plan['empty_reason'] ?? '',
 				'fingerprint'       => $fingerprint,
-				'totals'            => array(
+				'totals'            => is_array( $plan['totals'] ?? null ) ? $plan['totals'] : array(
 					'create'          => count( $plan['create'] ),
 					'skip'            => count( $plan['skip'] ),
 					'blocked'         => count( $plan['blocked'] ),
@@ -603,6 +653,18 @@ final class MaxArt_Locations_Generator {
 		$types     = $selection['types'];
 		$lang      = $selection['lang'];
 		$langs     = 'both' === $lang ? array( 'ar', 'en' ) : array( $lang );
+		if ( self::estimate_selection_size( $selection ) > 800 ) {
+			$plan = self::sample_plan( $selection );
+			$plan['selection'] = array(
+				'countries' => count( array_filter( array_map( 'intval', $countries ) ) ),
+				'cities'    => count( array_filter( array_map( 'intval', $cities ) ) ),
+				'services'  => count( array_filter( array_map( 'intval', $services ) ) ),
+				'types'     => array_values( array_filter( array_map( 'sanitize_key', $types ) ) ),
+				'lang'      => $lang,
+			);
+			$plan['empty_reason'] = self::empty_plan_reason( $plan );
+			return $plan;
+		}
 		$plan      = self::build_plan( $countries, $cities, $services, $types, $langs );
 		$plan['selection'] = array(
 			'countries' => count( array_filter( array_map( 'intval', $countries ) ) ),
@@ -820,6 +882,39 @@ final class MaxArt_Locations_Generator {
 			}
 		}
 		return $plan;
+	}
+
+	/**
+	 * Large selections are previewed from a short sample so the request cannot exhaust memory.
+	 *
+	 * @param array<string,mixed> $selection
+	 * @return array<string,mixed>
+	 */
+	private static function sample_plan( array $selection ): array {
+		$create = array();
+		foreach ( self::iterate_selection_items( $selection ) as $item ) {
+			$create[] = $item;
+			if ( count( $create ) >= 40 ) {
+				break;
+			}
+		}
+		$estimate = self::estimate_selection_size( $selection );
+		return array(
+			'create'          => $create,
+			'skip'            => array(),
+			'blocked'         => array(),
+			'conflicts'       => array(),
+			'missing_parents' => array(),
+			'truncated'       => true,
+			'approximate'     => true,
+			'totals'          => array(
+				'create'          => $estimate,
+				'skip'            => 0,
+				'blocked'         => 0,
+				'conflicts'       => 0,
+				'missing_parents' => 0,
+			),
+		);
 	}
 
 	/**

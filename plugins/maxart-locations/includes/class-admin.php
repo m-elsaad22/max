@@ -420,6 +420,9 @@ final class MaxArt_Locations_Admin {
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
 		echo '<input type="hidden" name="maxart_do" id="maxart-do" value="" />';
 		echo '<input type="hidden" name="maxart_preview_fingerprint" id="maxart-preview-fingerprint" value="' . esc_attr( $preview_fingerprint ) . '" />';
+		echo '<input type="hidden" name="maxart_countries" id="maxart-compact-countries" value="" />';
+		echo '<input type="hidden" name="maxart_cities" id="maxart-compact-cities" value="" />';
+		echo '<input type="hidden" name="maxart_services" id="maxart-compact-services" value="" />';
 		echo '<script type="application/json" id="maxart-preview-plan">' . wp_json_encode( array( 'fingerprint' => $preview_fingerprint, 'identities' => array_values( array_unique( $preview_identities ) ) ) ) . '</script>';
 		self::section_help(
 			'١) الدول والمناطق والمدن والأحياء',

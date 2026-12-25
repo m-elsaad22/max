@@ -145,7 +145,16 @@
     $('#maxart-generate-hint').text(i18n.previewMatches || 'المعاينة مطابقة للتحديد الحالي — يمكنك التوليد.');
   }
 
+  function compactSelection() {
+    var form = collectForm();
+    $('#maxart-compact-countries').val(form.countries.join(','));
+    $('#maxart-compact-cities').val(form.cities.join(','));
+    $('#maxart-compact-services').val(form.services.join(','));
+    $('#maxart-generator-form input[name="countries[]"], #maxart-generator-form input[name="cities[]"], #maxart-generator-form input[name="services[]"]').prop('disabled', true);
+  }
+
   function submitNative(action) {
+    compactSelection();
     $('.maxart-all-places').each(function () {
       if (!this.disabled) {
         $('.maxart-city-cb[data-country="' + this.value + '"]').prop('disabled', true);
@@ -410,6 +419,9 @@
         e.preventDefault();
         var fingerprint = selectionFingerprint();
         var data = collectForm();
+        data.maxart_countries = (data.countries || []).join(',');
+        data.maxart_cities = (data.cities || []).join(',');
+        data.maxart_services = (data.services || []).join(',');
         data.action = 'maxart_preview_generate';
         data.nonce = MaxArtLocationsAdmin.previewNonce;
         hideGenerateConfirm();
