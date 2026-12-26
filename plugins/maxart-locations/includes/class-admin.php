@@ -374,7 +374,7 @@ final class MaxArt_Locations_Admin {
 			$done  = (int) ( $job['offset'] ?? 0 );
 			$total = (int) ( $job['total'] ?? 0 );
 			$left  = max( 0, $total - $done );
-			echo '<div class="notice notice-info" id="maxart-job-resume" data-resume="1"><p>التوليد مستمر ولن يتوقف عند إغلاق هذه الرسالة. تم: <strong>' . (int) $done . '</strong> من <strong>' . (int) $total . '</strong>. المتبقي تقريباً: <strong>' . (int) $left . '</strong>.</p></div>';
+			echo '<div class="notice notice-info" id="maxart-job-resume" data-resume="1"><p>التوليد يعمل في الخلفية. يمكنك إغلاق الصفحة والرجوع لاحقاً. تم: <strong>' . (int) $done . '</strong> من <strong>' . (int) $total . '</strong>. المتبقي تقريباً: <strong>' . (int) $left . '</strong>.</p></div>';
 			echo '<form id="maxart-continue-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'maxart_generator_form' );
 			echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
@@ -487,7 +487,7 @@ final class MaxArt_Locations_Admin {
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
 		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button> <button type="button" class="button" id="maxart-generate-all">توليد كل الصفحات</button></p>';
 		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
-		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، أو اضغط «توليد كل الصفحات». التوليد يستمر تلقائياً حتى ينتهي، والصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، أو اضغط «توليد كل الصفحات». التوليد يستمر في الخلفية حتى لو أغلقت الصفحة، والصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
 		echo '<form id="maxart-generate-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'maxart_generator_form' );
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
@@ -532,7 +532,8 @@ final class MaxArt_Locations_Admin {
 			self::render_plan_table( 'صفحات أب ناقصة', $plan['missing_parents'] ?? array(), array( 'type', 'lang', 'url', 'reason' ) );
 			echo '<p>بعد مراجعة القائمة اضغط <strong>توليد</strong> ثم <strong>تأكيد التوليد</strong>. الصفحات تُنشأ كمسودة ما لم تختر منشورة.</p></div>';
 		}
-		if ( 'generated' === $step ) {
+		$report = get_transient( MaxArt_Locations_Generator::report_transient_key() );
+		if ( 'generated' === $step || ( is_array( $report ) && ! get_transient( MaxArt_Locations_Generator::job_transient_key() ) ) ) {
 			$report = get_transient( MaxArt_Locations_Generator::report_transient_key() );
 			if ( is_array( $report ) ) {
 				echo '<div class="maxart-preview"><h2>تقرير التوليد</h2>';

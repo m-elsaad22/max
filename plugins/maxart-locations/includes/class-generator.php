@@ -6,6 +6,10 @@ final class MaxArt_Locations_Generator {
 		add_action( 'wp_ajax_maxart_preview_generate', array( __CLASS__, 'ajax_preview' ) );
 		add_action( 'wp_ajax_maxart_generate_batch', array( __CLASS__, 'ajax_generate_batch' ) );
 		add_action( 'wp_ajax_maxart_generate_run', array( __CLASS__, 'ajax_generate_run' ) );
+		add_action( 'wp_ajax_maxart_generate_status', array( __CLASS__, 'ajax_generate_status' ) );
+		add_action( 'wp_ajax_maxart_generate_tick', array( __CLASS__, 'ajax_generate_tick' ) );
+		add_action( 'wp_ajax_nopriv_maxart_generate_tick', array( __CLASS__, 'ajax_generate_tick' ) );
+		add_action( 'maxart_locations_generate_tick', array( __CLASS__, 'cron_generate_tick' ) );
 		add_action( 'wp_ajax_maxart_ping', array( __CLASS__, 'ajax_ping' ) );
 		add_action( 'admin_post_maxart_generator_submit', array( __CLASS__, 'handle_form_submit' ) );
 	}
@@ -108,11 +112,13 @@ final class MaxArt_Locations_Generator {
 				'via'     => 'form',
 				'do'      => 'generate',
 				'result'  => 'started',
-				'message' => 'بدأ التوليد.',
+				'message' => 'بدأ التوليد في الخلفية.',
 				'count'   => self::estimate_selection_size( $selection ),
 			)
 		);
-		self::process_form_job();
+		self::kick_background();
+		self::run_job_slice( 8 );
+		self::redirect_generator( get_transient( self::job_transient_key() ) ? 'continue' : 'generated' );
 	}
 
 	public static function preview_transient_key(): string {
@@ -363,6 +369,7 @@ final class MaxArt_Locations_Generator {
 	 * @param array<string,mixed> $selection
 	 */
 	public static function start_job( array $selection, string $status, bool $create_parents ): void {
+		$token = wp_generate_password( 32, false, false );
 		set_transient(
 			self::job_transient_key(),
 			array(
@@ -372,6 +379,8 @@ final class MaxArt_Locations_Generator {
 				'cursor'         => self::empty_cursor(),
 				'status'         => $status,
 				'create_parents' => $create_parents,
+				'user_id'        => get_current_user_id(),
+				'token'          => $token,
 				'results'        => array(
 					'created' => array(),
 					'skipped' => array(),
@@ -383,8 +392,17 @@ final class MaxArt_Locations_Generator {
 					'failed'  => 0,
 				),
 			),
-			DAY_IN_SECONDS
+			2 * DAY_IN_SECONDS
 		);
+		update_option(
+			'maxart_locations_active_job',
+			array(
+				'user_id' => get_current_user_id(),
+				'token'   => $token,
+			),
+			false
+		);
+		self::kick_background();
 	}
 
 	/** @return array{lang:int,country:int,place:int,service:int,stage:string} */
@@ -412,6 +430,17 @@ final class MaxArt_Locations_Generator {
 				'offset'  => 0,
 				'total'   => 0,
 				'counts'  => array( 'created' => 0, 'skipped' => 0, 'failed' => 0 ),
+				'results' => array(),
+			);
+		}
+		if ( ! self::acquire_job_lock() ) {
+			return array(
+				'ok'      => true,
+				'done'    => false,
+				'busy'    => true,
+				'offset'  => (int) ( $job['offset'] ?? 0 ),
+				'total'   => (int) ( $job['total'] ?? 0 ),
+				'counts'  => is_array( $job['counts'] ?? null ) ? $job['counts'] : array( 'created' => 0, 'skipped' => 0, 'failed' => 0 ),
 				'results' => array(),
 			);
 		}
@@ -471,7 +500,9 @@ final class MaxArt_Locations_Generator {
 			$job['cursor']  = $cursor;
 			$job['results'] = $results;
 			$job['counts']  = $counts;
-			set_transient( self::job_transient_key(), $job, DAY_IN_SECONDS );
+			set_transient( self::job_transient_key(), $job, 2 * DAY_IN_SECONDS );
+			self::release_job_lock();
+			self::kick_background();
 			return array(
 				'ok'      => true,
 				'done'    => false,
@@ -484,7 +515,10 @@ final class MaxArt_Locations_Generator {
 
 		delete_transient( self::job_transient_key() );
 		delete_transient( self::preview_transient_key() );
-		set_transient( self::report_transient_key(), $results, 30 * MINUTE_IN_SECONDS );
+		delete_option( 'maxart_locations_active_job' );
+		self::release_job_lock();
+		wp_clear_scheduled_hook( 'maxart_locations_generate_tick' );
+		set_transient( self::report_transient_key(), $results, 2 * DAY_IN_SECONDS );
 		self::record_attempt(
 			array(
 				'via'     => 'form',
@@ -694,7 +728,8 @@ final class MaxArt_Locations_Generator {
 			self::store_selection( $selection );
 			self::start_job( $selection, $status, ! empty( $_POST['create_missing_parents'] ) );
 		}
-		$slice = self::run_job_slice( 12 );
+		self::kick_background();
+		$slice = self::run_job_slice( 8 );
 		if ( empty( $slice['ok'] ) ) {
 			self::send_clean( false, array( 'message' => 'لا يوجد توليد جارٍ. ابدأ التوليد من جديد.' ), 400 );
 		}
@@ -709,6 +744,104 @@ final class MaxArt_Locations_Generator {
 				'message' => ! empty( $slice['done'] ) ? 'انتهى التوليد.' : 'التوليد مستمر.',
 			)
 		);
+	}
+
+	public static function ajax_generate_status(): void {
+		self::ajax_guard();
+		self::require_cap();
+		if ( ! check_ajax_referer( 'maxart_generate', 'nonce', false ) ) {
+			self::send_clean( false, array( 'message' => 'انتهت صلاحية الصفحة. حدّث الصفحة (F5) ثم أعد المحاولة.' ), 403 );
+		}
+		$job = get_transient( self::job_transient_key() );
+		if ( is_array( $job ) ) {
+			self::kick_background();
+			self::send_clean(
+				true,
+				array(
+					'done'    => false,
+					'offset'  => (int) ( $job['offset'] ?? 0 ),
+					'total'   => (int) ( $job['total'] ?? 0 ),
+					'counts'  => is_array( $job['counts'] ?? null ) ? $job['counts'] : array(),
+					'results' => array(),
+					'message' => 'التوليد مستمر في الخلفية. يمكنك إغلاق الصفحة.',
+				)
+			);
+		}
+		$report = get_transient( self::report_transient_key() );
+		self::send_clean(
+			true,
+			array(
+				'done'    => true,
+				'offset'  => 0,
+				'total'   => 0,
+				'counts'  => is_array( $report['counts'] ?? null ) ? $report['counts'] : array(),
+				'results' => is_array( $report ) ? $report : array( 'created' => array(), 'skipped' => array(), 'failed' => array() ),
+				'message' => 'انتهى التوليد.',
+			)
+		);
+	}
+
+	public static function ajax_generate_tick(): void {
+		$active = get_option( 'maxart_locations_active_job' );
+		$token  = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['token'] ) ) : '';
+		if ( ! is_array( $active ) || '' === $token || ! hash_equals( (string) ( $active['token'] ?? '' ), $token ) ) {
+			status_header( 403 );
+			exit;
+		}
+		wp_set_current_user( (int) ( $active['user_id'] ?? 0 ) );
+		self::background_tick();
+		exit;
+	}
+
+	public static function cron_generate_tick(): void {
+		$active = get_option( 'maxart_locations_active_job' );
+		if ( ! is_array( $active ) || empty( $active['user_id'] ) ) {
+			return;
+		}
+		wp_set_current_user( (int) $active['user_id'] );
+		self::background_tick();
+	}
+
+	public static function kick_background(): void {
+		$active = get_option( 'maxart_locations_active_job' );
+		if ( ! is_array( $active ) || empty( $active['token'] ) ) {
+			return;
+		}
+		if ( ! wp_next_scheduled( 'maxart_locations_generate_tick' ) ) {
+			wp_schedule_single_event( time() + 30, 'maxart_locations_generate_tick' );
+		}
+		wp_remote_post(
+			admin_url( 'admin-ajax.php' ),
+			array(
+				'timeout'   => 0.01,
+				'blocking'  => false,
+				'sslverify' => false,
+				'body'      => array(
+					'action' => 'maxart_generate_tick',
+					'token'  => (string) $active['token'],
+				),
+			)
+		);
+	}
+
+	private static function background_tick(): void {
+		$slice = self::run_job_slice( 20 );
+		if ( ! empty( $slice['ok'] ) && empty( $slice['done'] ) ) {
+			self::kick_background();
+		}
+	}
+
+	private static function acquire_job_lock(): bool {
+		$locked_at = (int) get_option( 'maxart_locations_job_lock', 0 );
+		if ( $locked_at > 0 && ( time() - $locked_at ) < 50 ) {
+			return false;
+		}
+		update_option( 'maxart_locations_job_lock', time(), false );
+		return true;
+	}
+
+	private static function release_job_lock(): void {
+		delete_option( 'maxart_locations_job_lock' );
 	}
 
 	public static function ajax_generate_batch(): void {

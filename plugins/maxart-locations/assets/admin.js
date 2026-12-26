@@ -265,31 +265,43 @@
       all_places: $('.maxart-all-places').filter(function () { return !this.disabled; }).map(function () { return this.value; }).get(),
       all_services: $('#maxart-all-services').prop('disabled') ? '' : '1'
     };
-    function tick() {
-      post(payload).done(function (resp) {
+    function poll() {
+      post({ action: 'maxart_generate_status', nonce: MaxArtLocationsAdmin.generateNonce }).done(function (resp) {
         if (!resp || !resp.success) {
-          setGenerateStatus(respMessage(resp, 'تعذّر متابعة التوليد.') + ' سيتم الإكمال عبر النموذج.', true);
-          if (!resume) submitNative('generate');
+          setGenerateStatus(respMessage(resp, 'تعذّر قراءة حالة التوليد.') + ' التوليد ما زال يعمل في الخلفية.', true);
+          window.setTimeout(poll, 3000);
           return;
         }
         var counts = resp.data.counts || {};
         var offset = resp.data.offset || 0;
         var total = resp.data.total || 0;
-        setGenerateStatus('جاري التوليد… ' + offset + '/' + total + ' · تم إنشاؤها: ' + (counts.created || 0) + ' · فشلت: ' + (counts.failed || 0), false);
+        setGenerateStatus('التوليد يعمل في الخلفية… ' + offset + '/' + total + ' · تم إنشاؤها: ' + (counts.created || 0) + ' · فشلت: ' + (counts.failed || 0) + ' · يمكنك إغلاق الصفحة.', false);
         if (resp.data.done) {
           showGenerateReport(resp.data.results || { created: [], skipped: [], failed: [] });
           $('#maxart-job-resume').remove();
           $('#maxart-continue-form').remove();
           return;
         }
-        payload.resume = '1';
-        tick();
-      }).fail(function (err) {
-        setGenerateStatus('انقطع الاتصال. حدّث الصفحة وسيُستأنف التوليد. ' + errDetail(err), true);
+        window.setTimeout(poll, 2500);
+      }).fail(function () {
+        setGenerateStatus('أُغلق الاتصال بالصفحة. التوليد مستمر في الخلفية، حدّث الصفحة لاحقاً لرؤية النتيجة.', false);
       });
     }
-    setGenerateStatus(resume ? 'استئناف التوليد…' : 'جاري التوليد…', false);
-    tick();
+    setGenerateStatus(resume ? 'التوليد يعمل في الخلفية…' : 'بدء التوليد في الخلفية…', false);
+    if (resume) {
+      poll();
+      return;
+    }
+    post(payload).done(function (resp) {
+      if (!resp || !resp.success) {
+        setGenerateStatus(respMessage(resp, 'تعذّر بدء التوليد.') + ' سيتم الإكمال عبر النموذج.', true);
+        submitNative('generate');
+        return;
+      }
+      poll();
+    }).fail(function () {
+      submitNative('generate');
+    });
   }
 
   function requestGenerate() {
