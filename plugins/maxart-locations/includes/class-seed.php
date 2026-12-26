@@ -2,18 +2,330 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One-time seed of countries and cities. Never creates pages.
- * Dibba is intentionally omitted per Stage 2 approval.
+ * Seeds countries, the Gulf/Saudi place catalog, and services.
+ * Never creates pages.
  */
 final class MaxArt_Locations_Seed {
-	public const OPTION_KEY = 'maxart_locations_seeded_v1';
+	public const OPTION_KEY     = 'maxart_locations_seeded_v1';
+	public const CATALOG_OPTION = 'maxart_locations_catalog_v6';
 
 	public static function run_once(): void {
-		if ( get_option( self::OPTION_KEY ) ) {
+		if ( ! get_option( self::OPTION_KEY ) ) {
+			self::seed();
+			update_option( self::OPTION_KEY, time(), false );
+		}
+		self::maybe_upgrade_catalog();
+	}
+
+	public static function maybe_upgrade_catalog(): void {
+		if ( get_option( self::CATALOG_OPTION ) ) {
 			return;
 		}
+		// Live catalogs are already imported. Mark the upgrade done instead of
+		// rebuilding thousands of terms during a dashboard request.
+		if ( self::catalog_already_imported() ) {
+			update_option( self::CATALOG_OPTION, time(), false );
+			return;
+		}
+		if ( ! self::catalog_upgrade_allowed() ) {
+			return;
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 300 );
+		}
 		self::seed();
-		update_option( self::OPTION_KEY, time(), false );
+		self::merge_person_keywords();
+		self::seed_catalog();
+		$services_ready = self::seed_services();
+		if ( $services_ready ) {
+			update_option( self::CATALOG_OPTION, time(), false );
+		}
+	}
+
+	private static function catalog_already_imported(): bool {
+		if ( ! taxonomy_exists( MaxArt_Locations_Taxonomy::TAXONOMY ) ) {
+			return false;
+		}
+		$count = wp_count_terms(
+			array(
+				'taxonomy'   => MaxArt_Locations_Taxonomy::TAXONOMY,
+				'hide_empty' => false,
+			)
+		);
+		return ! is_wp_error( $count ) && (int) $count >= 100;
+	}
+
+	private static function catalog_upgrade_allowed(): bool {
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return true;
+		}
+		return doing_action( 'activate_' . plugin_basename( MAXART_LOCATIONS_FILE ) );
+	}
+
+	private static function merge_person_keywords(): void {
+		$current = (string) MaxArt_Locations_Settings::get( 'person_keywords_ar', '' );
+		$extra   = array( 'عاملات', 'شغالات', 'خادمات', 'خدم', 'صباغ', 'بنشر' );
+		$lines   = array_filter( array_map( 'trim', preg_split( '/\R/u', $current ) ?: array() ) );
+		foreach ( $extra as $word ) {
+			if ( ! in_array( $word, $lines, true ) ) {
+				$lines[] = $word;
+			}
+		}
+		MaxArt_Locations_Settings::update( array( 'person_keywords_ar' => implode( "\n", $lines ) ) );
+	}
+
+	public static function seed_catalog(): void {
+		$file = MAXART_LOCATIONS_DIR . 'data/catalog-locations.php';
+		if ( ! is_readable( $file ) ) {
+			return;
+		}
+		$catalog = include $file;
+		if ( ! is_array( $catalog ) ) {
+			return;
+		}
+		$iso_to_slug = array(
+			'AE' => 'uae',
+			'SA' => 'saudi-arabia',
+			'QA' => 'qatar',
+			'OM' => 'oman',
+			'BH' => 'bahrain',
+			'KW' => 'kuwait',
+		);
+		foreach ( $catalog as $iso => $regions ) {
+			$country_slug = $iso_to_slug[ $iso ] ?? '';
+			$country      = $country_slug ? get_term_by( 'slug', $country_slug, MaxArt_Locations_Taxonomy::TAXONOMY ) : null;
+			if ( ! $country instanceof WP_Term || ! is_array( $regions ) ) {
+				continue;
+			}
+			foreach ( $regions as $region ) {
+				if ( is_array( $region ) ) {
+					self::upsert_place( $region, (int) $country->term_id, (int) $country->term_id );
+				}
+			}
+		}
+	}
+
+	/**
+	 * @param array<string,mixed> $node
+	 */
+	private static function upsert_place( array $node, int $parent_id, int $country_id ): int {
+		$name = sanitize_text_field( (string) ( $node['name_ar'] ?? '' ) );
+		$slug = MaxArt_Locations_Slug::normalize( (string) ( $node['slug'] ?? '' ) );
+		$kind = sanitize_key( (string) ( $node['kind'] ?? 'city' ) );
+		if ( '' === $name || '' === $slug ) {
+			return 0;
+		}
+		$existing = get_term_by( 'slug', $slug, MaxArt_Locations_Taxonomy::TAXONOMY );
+		if ( ! $existing instanceof WP_Term ) {
+			$existing = self::find_legacy_place_by_name( $name, $country_id );
+		}
+		if ( $existing instanceof WP_Term && (int) $existing->term_id === $parent_id ) {
+			$existing = null;
+		}
+		if ( $existing instanceof WP_Term ) {
+			$term_id = (int) $existing->term_id;
+			if ( ! self::would_cycle( $term_id, $parent_id ) ) {
+				wp_update_term(
+					$term_id,
+					MaxArt_Locations_Taxonomy::TAXONOMY,
+					array(
+						'name'   => $name,
+						'parent' => $parent_id,
+					)
+				);
+			}
+		} else {
+			$result = wp_insert_term(
+				$name,
+				MaxArt_Locations_Taxonomy::TAXONOMY,
+				array(
+					'slug'   => $slug,
+					'parent' => $parent_id,
+				)
+			);
+			if ( is_wp_error( $result ) ) {
+				return 0;
+			}
+			$term_id = (int) $result['term_id'];
+		}
+		MaxArt_Locations_Taxonomy::meta_update( $term_id, 'maxart_kind', $kind );
+		MaxArt_Locations_Taxonomy::meta_update( $term_id, 'maxart_status', 'active' );
+		if ( '' === MaxArt_Locations_Taxonomy::meta_get( $term_id, 'maxart_name_en' ) ) {
+			MaxArt_Locations_Taxonomy::meta_update( $term_id, 'maxart_name_en', sanitize_text_field( (string) ( $node['name_en'] ?? $name ) ) );
+		}
+		foreach ( (array) ( $node['children'] ?? array() ) as $child ) {
+			if ( is_array( $child ) ) {
+				self::upsert_place( $child, $term_id, $country_id );
+			}
+		}
+		return $term_id;
+	}
+
+	private static function would_cycle( int $term_id, int $parent_id ): bool {
+		$guard = 0;
+		$current = $parent_id;
+		while ( $current > 0 && $guard < 12 ) {
+			if ( $current === $term_id ) {
+				return true;
+			}
+			$parent = get_term( $current, MaxArt_Locations_Taxonomy::TAXONOMY );
+			if ( ! $parent instanceof WP_Term ) {
+				return false;
+			}
+			$current = (int) $parent->parent;
+			++$guard;
+		}
+		return false;
+	}
+
+	/**
+	 * Legacy seed stored cities directly under the country, sometimes with a shorter name.
+	 */
+	private static function find_legacy_place_by_name( string $name, int $country_id ): ?WP_Term {
+		$candidates = array_unique( array( $name, preg_replace( '/^(مدينة|ولاية)\s+/u', '', $name ) ?? $name ) );
+		foreach ( $candidates as $candidate ) {
+			$found = self::find_place_by_name( (string) $candidate, $country_id );
+			if ( $found instanceof WP_Term && (int) $found->parent === $country_id ) {
+				return $found;
+			}
+		}
+		return null;
+	}
+
+	private static function find_place_by_name( string $name, int $country_id ): ?WP_Term {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => MaxArt_Locations_Taxonomy::TAXONOMY,
+				'hide_empty' => false,
+				'name'       => $name,
+			)
+		);
+		if ( ! is_array( $terms ) ) {
+			return null;
+		}
+		foreach ( $terms as $term ) {
+			if ( ! $term instanceof WP_Term ) {
+				continue;
+			}
+			$root = MaxArt_Locations_Taxonomy::root_country( $term );
+			if ( $root instanceof WP_Term && (int) $root->term_id === $country_id ) {
+				return $term;
+			}
+		}
+		return null;
+	}
+
+	public static function seed_services(): bool {
+		if ( ! post_type_exists( 'services' ) ) {
+			return false;
+		}
+		$file = MAXART_LOCATIONS_DIR . 'data/catalog-services.php';
+		if ( ! is_readable( $file ) ) {
+			return false;
+		}
+		$services = include $file;
+		if ( ! is_array( $services ) ) {
+			return false;
+		}
+		$existing = get_posts(
+			array(
+				'post_type'      => 'services',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+				'posts_per_page' => -1,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+			)
+		);
+		$by_title = array();
+		foreach ( $existing as $post ) {
+			$by_title[ self::normalize_title( $post->post_title ) ] = $post;
+			$by_title[ self::normalize_title( self::bare_service_title( $post->post_title ) ) ] = $post;
+		}
+		foreach ( $services as $service ) {
+			if ( ! is_array( $service ) ) {
+				continue;
+			}
+			$title = sanitize_text_field( (string) ( $service['name_ar'] ?? '' ) );
+			$slug  = MaxArt_Locations_Slug::normalize( (string) ( $service['slug'] ?? '' ) );
+			$kind  = sanitize_key( (string) ( $service['kind'] ?? 'company' ) );
+			if ( '' === $title ) {
+				continue;
+			}
+			$key = self::normalize_title( $title );
+			if ( isset( $by_title[ $key ] ) ) {
+				$post_id = (int) $by_title[ $key ]->ID;
+				self::maybe_update_service_slug( $post_id, $slug );
+			} else {
+				$post_id = wp_insert_post(
+					array(
+						'post_type'   => 'services',
+						'post_status' => 'publish',
+						'post_title'  => $title,
+						'post_name'   => $slug,
+						'post_content'=> '',
+					),
+					true
+				);
+				if ( is_wp_error( $post_id ) || ! $post_id ) {
+					continue;
+				}
+				$post_id = (int) $post_id;
+			}
+			$current_kind = (string) get_post_meta( $post_id, MaxArt_Locations_Services_Meta::META_KIND, true );
+			if ( '' === $current_kind || 'auto' === $current_kind ) {
+				update_post_meta( $post_id, MaxArt_Locations_Services_Meta::META_KIND, in_array( $kind, array( 'company', 'person' ), true ) ? $kind : 'company' );
+			}
+			MaxArt_Locations_Featured_Image::assign( $post_id );
+		}
+		return true;
+	}
+
+	private static function bare_service_title( string $title ): string {
+		$title = trim( $title );
+		foreach ( array( 'شركة ', 'مكتب ', 'ورشة ', 'مصنع ' ) as $prefix ) {
+			if ( str_starts_with( $title, $prefix ) ) {
+				return trim( mb_substr( $title, mb_strlen( $prefix ) ) );
+			}
+		}
+		return $title;
+	}
+
+	private static function maybe_update_service_slug( int $post_id, string $slug ): void {
+		if ( '' === $slug ) {
+			return;
+		}
+		$post = get_post( $post_id );
+		if ( ! $post instanceof WP_Post || $post->post_name === $slug ) {
+			return;
+		}
+		$preserved = array(
+			'building-maintenance',
+			'gas-leak-detection',
+			'ac-maintenance',
+			'painting',
+			'plumbing',
+			'electrical',
+			'umbrellas-shutters',
+			'blacksmith',
+			'roof-insulation',
+			'leak-detection',
+		);
+		if ( in_array( $post->post_name, $preserved, true ) ) {
+			return;
+		}
+		wp_update_post(
+			array(
+				'ID'        => $post_id,
+				'post_name' => $slug,
+			)
+		);
+	}
+
+	private static function normalize_title( string $title ): string {
+		$title = trim( wp_strip_all_tags( $title ) );
+		$title = str_replace( array( 'أ', 'إ', 'آ' ), 'ا', $title );
+		$title = str_replace( 'ة', 'ه', $title );
+		return $title;
 	}
 
 	public static function seed(): void {

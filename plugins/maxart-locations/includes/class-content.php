@@ -89,17 +89,36 @@ final class MaxArt_Locations_Content {
 		$city_name = $city ? self::place_name( $city, $lang ) : '';
 		$service_name = $service ? self::service_name( $service, $lang ) : '';
 
+		$place_label = self::place_label( $city, $country, $lang );
 		if ( 'service' === $ctx['type'] ) {
 			return 'en' === $lang
-				? sprintf( '%s in %s', $service_name, $city_name )
-				: sprintf( '%s في %s', $service_name, $city_name );
+				? sprintf( '%s in %s', $service_name, $place_label )
+				: sprintf( '%s في %s', $service_name, $place_label );
 		}
 		if ( 'city' === $ctx['type'] ) {
 			return 'en' === $lang
-				? sprintf( '%s — %s', $city_name, $country_name )
-				: sprintf( '%s — %s', $city_name, $country_name );
+				? sprintf( '%s — %s', $place_label, $country_name )
+				: sprintf( '%s — %s', $place_label, $country_name );
 		}
 		return $country_name;
+	}
+
+	private static function place_label( ?WP_Term $place, WP_Term $country, string $lang ): string {
+		if ( ! $place instanceof WP_Term ) {
+			return self::place_name( $country, $lang );
+		}
+		$name = self::place_name( $place, $lang );
+		$kind = MaxArt_Locations_Taxonomy::kind( $place );
+		if ( in_array( $kind, array( 'neighborhood', 'area' ), true ) && (int) $place->parent > 0 ) {
+			$parent = get_term( (int) $place->parent, MaxArt_Locations_Taxonomy::TAXONOMY );
+			if ( $parent instanceof WP_Term && ! MaxArt_Locations_Taxonomy::is_country( $parent ) ) {
+				$parent_name = self::place_name( $parent, $lang );
+				if ( $parent_name && $parent_name !== $name ) {
+					return $name . '، ' . $parent_name;
+				}
+			}
+		}
+		return $name;
 	}
 
 	/**
@@ -165,7 +184,7 @@ final class MaxArt_Locations_Content {
 	public static function vars( array $ctx ): array {
 		return array(
 			'service' => ! empty( $ctx['service'] ) ? self::service_name( $ctx['service'], $ctx['lang'] ) : '',
-			'city'    => ! empty( $ctx['city'] ) ? self::place_name( $ctx['city'], $ctx['lang'] ) : '',
+			'city'    => ! empty( $ctx['city'] ) ? self::place_label( $ctx['city'], $ctx['country'], $ctx['lang'] ) : self::place_name( $ctx['country'], $ctx['lang'] ),
 			'country' => self::place_name( $ctx['country'], $ctx['lang'] ),
 		);
 	}

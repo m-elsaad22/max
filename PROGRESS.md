@@ -1,7 +1,7 @@
 # MAX ART Locations — Progress
 
 ## Current stage
-**Plugin 1.0.4** — AJAX hardening, Polylang-safe queries, container-based responsive admin. ZIP: `dist/maxart-locations-1.0.4.zip`. Agent did **not** Generate on the live site.
+**Plugin 1.0.9** — Generate stays enabled and works without Preview. ZIP: `dist/maxart-locations-1.0.9.zip`. Agent did **not** Generate on the live site.
 
 ## Decisions locked
 - No theme/core edits; separate plugin `maxart-locations`.

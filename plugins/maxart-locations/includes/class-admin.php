@@ -116,6 +116,37 @@ final class MaxArt_Locations_Admin {
 		printf( '<div class="%s"><p>%s</p></div>', esc_attr( $type ), esc_html( $msg ) );
 	}
 
+	/**
+	 * @param list<int> $saved_cities
+	 */
+	private static function render_place_tree( int $parent_id, int $country_id, array $saved_cities, int $depth ): void {
+		foreach ( MaxArt_Locations_Taxonomy::get_children( $parent_id ) as $place ) {
+			$kind  = MaxArt_Locations_Taxonomy::kind( $place );
+			$label = MaxArt_Locations_Taxonomy::kind_label( $kind );
+			$kids  = MaxArt_Locations_Taxonomy::get_children( (int) $place->term_id );
+			printf(
+				'<div class="maxart-place" data-title="%s" style="margin-right:%dpx">',
+				esc_attr( strtolower( $place->name . ' ' . $place->slug . ' ' . $label ) ),
+				(int) ( $depth * 14 )
+			);
+			printf(
+				'<label class="maxart-city"><input type="checkbox" class="maxart-city-cb" data-country="%d" name="cities[]" value="%d"%s /> %s <span class="maxart-chip">%s</span> <code>%s</code></label>',
+				$country_id,
+				(int) $place->term_id,
+				checked( in_array( (int) $place->term_id, $saved_cities, true ), true, false ),
+				esc_html( $place->name ),
+				esc_html( $label ),
+				esc_html( $place->slug )
+			);
+			if ( $kids ) {
+				echo '<details class="maxart-place-children"><summary>عرض المواقع التابعة</summary>';
+				self::render_place_tree( (int) $place->term_id, $country_id, $saved_cities, $depth + 1 );
+				echo '</details>';
+			}
+			echo '</div>';
+		}
+	}
+
 	private static function section_help( string $title, string $text ): void {
 		echo '<div class="maxart-section-help">';
 		printf( '<h2>%s</h2>', esc_html( $title ) );
@@ -125,7 +156,7 @@ final class MaxArt_Locations_Admin {
 
 	public static function render_services(): void {
 		self::require_cap();
-		$services = get_posts( array( 'post_type' => 'services', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) );
+		$services = get_posts( array( 'post_type' => 'services', 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
 		$company = 0;
 		$person  = 0;
 		foreach ( $services as $service ) {
@@ -135,13 +166,13 @@ final class MaxArt_Locations_Admin {
 		self::notice_from_query();
 		self::section_help(
 			'ما هذا القسم؟',
-			'يعرض خدمات قالب كيان الحالية. صنّف كل خدمة: «شركة» فيُضاف قبل اسمها كلمة شركة في عنوان الصفحة (مثل: شركة تنظيف)، أو «شخص / حرفي» فيبقى الاسم كما هو (مثل: نجار، سباك). الاسم الإنجليزي مطلوب قبل توليد الصفحات الإنجليزية.'
+			'يعرض خدمات قالب كيان الحالية. عنوان الصفحة يستخدم اسم الخدمة بدون كلمة شركة. الاستقدام يظهر كمكتب، وأعمال الحدادة والنجارة كورشة، والتصنيع كمصنع. التصنيف يحدد قالب المحتوى فقط. الاسم الإنجليزي مطلوب قبل توليد الصفحات الإنجليزية.'
 		);
 		printf( '<p class="maxart-summary"><span class="maxart-chip maxart-chip-company">شركات: %d</span> <span class="maxart-chip maxart-chip-person">أشخاص / حرفيون: %d</span></p>', (int) $company, (int) $person );
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off">';
 		wp_nonce_field( 'maxart_save_service_kinds' );
 		echo '<input type="hidden" name="action" value="maxart_save_service_kinds" />';
-		echo '<p class="maxart-bulk"><button type="button" class="button" data-maxart-kind-all="company">تعيين الكل: شركة</button> <button type="button" class="button" data-maxart-kind-all="person">تعيين الكل: شخص / حرفي</button> <button type="button" class="button" data-maxart-kind-all="auto">تعيين الكل: تلقائي</button></p>';
+		echo '<p class="maxart-bulk"><button type="button" class="button" data-maxart-kind-all="company">تعيين الكل: خدمة عامة</button> <button type="button" class="button" data-maxart-kind-all="person">تعيين الكل: شخص / حرفي</button> <button type="button" class="button" data-maxart-kind-all="auto">تعيين الكل: تلقائي</button></p>';
 		echo '<div class="maxart-table-scroll"><table class="widefat striped maxart-cards"><thead><tr><th>العنوان العربي</th><th>التصنيف</th><th>الاسم الظاهر في الصفحة (AR)</th><th>الاسم الإنجليزي</th><th>جاهزة للإنجليزية؟</th><th>الحالة</th><th></th></tr></thead><tbody>';
 		foreach ( $services as $service ) {
 			$id      = (int) $service->ID;
@@ -221,7 +252,7 @@ final class MaxArt_Locations_Admin {
 				esc_html( MaxArt_Locations_Taxonomy::meta_get( (int) $term->term_id, 'maxart_name_en' ) ),
 				esc_html( $term->slug ),
 				esc_html( MaxArt_Locations_Taxonomy::meta_get( (int) $term->term_id, 'maxart_iso' ) ),
-				count( MaxArt_Locations_Taxonomy::get_cities( (int) $term->term_id ) ),
+				count( MaxArt_Locations_Taxonomy::get_descendants( (int) $term->term_id ) ),
 				esc_html( self::active_label_ar( MaxArt_Locations_Taxonomy::meta_get( (int) $term->term_id, 'maxart_status', 'active' ) ) ),
 				esc_url( $edit_url ),
 				esc_url( $del_url ),
@@ -256,11 +287,14 @@ final class MaxArt_Locations_Admin {
 		echo '<input type="hidden" name="action" value="maxart_save_city" />';
 		printf( '<input type="hidden" name="term_id" value="%d" />', $edit instanceof WP_Term ? (int) $edit->term_id : 0 );
 		$parent = $edit instanceof WP_Term ? (int) $edit->parent : $filter_country;
-		echo '<p><label><strong>الدولة الأب</strong></label><br /><select name="country_id" required><option value="">— اختر دولة —</option>';
+		echo '<p><label><strong>الموقع الأب</strong></label><br /><select name="country_id" required><option value="">— اختر موقعاً أباً —</option>';
 		foreach ( $countries as $c ) {
-			printf( '<option value="%d"%s>%s (معرّف %d)</option>', (int) $c->term_id, selected( $parent, (int) $c->term_id, false ), esc_html( $c->name ), (int) $c->term_id );
+			printf( '<option value="%d"%s>%s (دولة)</option>', (int) $c->term_id, selected( $parent, (int) $c->term_id, false ), esc_html( $c->name ) );
+			foreach ( MaxArt_Locations_Taxonomy::get_descendants( (int) $c->term_id ) as $place ) {
+				printf( '<option value="%d"%s>%s — %s</option>', (int) $place->term_id, selected( $parent, (int) $place->term_id, false ), esc_html( $c->name ), esc_html( $place->name ) );
+			}
 		}
-		echo '</select><span class="description">المدينة تُنشأ تحت هذه الدولة في هيكل الصفحات.</span></p>';
+		echo '</select><span class="description">يمكن وضع المنطقة تحت الدولة، والمدينة تحت المنطقة، والحي تحت المدينة.</span></p>';
 		self::field_text( 'name_ar', 'الاسم بالعربية', $edit instanceof WP_Term ? $edit->name : '', 'مثال: دبي' );
 		self::field_text( 'name_en', 'الاسم بالإنجليزية', $edit instanceof WP_Term ? MaxArt_Locations_Taxonomy::meta_get( (int) $edit->term_id, 'maxart_name_en' ) : '', 'مثال: Dubai' );
 		self::field_text( 'slug', 'الرابط المختصر (slug)', $edit instanceof WP_Term ? $edit->slug : '', 'مثال: dubai' );
@@ -273,8 +307,8 @@ final class MaxArt_Locations_Admin {
 			if ( $filter_country && (int) $c->term_id !== $filter_country ) {
 				continue;
 			}
-			foreach ( MaxArt_Locations_Taxonomy::get_cities( (int) $c->term_id ) as $city ) {
-				$edit_url = add_query_arg( array( 'page' => 'maxart-locations-cities', 'edit' => (int) $city->term_id, 'country_id' => (int) $city->parent ), admin_url( 'admin.php' ) );
+			foreach ( MaxArt_Locations_Taxonomy::get_descendants( (int) $c->term_id ) as $city ) {
+				$edit_url = add_query_arg( array( 'page' => 'maxart-locations-cities', 'edit' => (int) $city->term_id, 'country_id' => (int) $c->term_id ), admin_url( 'admin.php' ) );
 				$del_url = wp_nonce_url( add_query_arg( array( 'action' => 'maxart_delete_city', 'term_id' => (int) $city->term_id ), admin_url( 'admin-post.php' ) ), 'maxart_delete_city_' . (int) $city->term_id );
 				printf(
 					'<tr><td data-label="المعرّف">%d</td><td data-label="عربي">%s</td><td data-label="إنجليزي">%s</td><td data-label="Slug"><code>%s</code></td><td data-label="الدولة">%s</td><td data-label="الحالة">%s</td><td><a href="%s">تعديل</a> | <a class="maxart-danger" href="%s" onclick="return confirm(%s)">حذف</a></td></tr>',
@@ -296,24 +330,119 @@ final class MaxArt_Locations_Admin {
 	public static function render_generator(): void {
 		self::require_cap();
 		$countries = MaxArt_Locations_Taxonomy::get_countries();
-		$services = get_posts( array( 'post_type' => 'services', 'post_status' => 'publish', 'posts_per_page' => 200, 'orderby' => 'title', 'order' => 'ASC' ) );
+		$services = get_posts( array( 'post_type' => 'services', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC' ) );
 		echo '<div class="wrap maxart-wrap" dir="rtl"><h1>مولّد الصفحات</h1>';
-		echo '<div class="notice notice-info"><p><strong>مهم للسلامة:</strong> المعاينة إلزامية قبل التوليد. الحالة الافتراضية مسودة. النشر يتطلب تأكيداً منفصلاً. الصفحات الموجودة مسبقاً تُتخطّى ولا تُعدَّل أبداً.</p></div>';
+		echo '<div class="notice notice-info"><p><strong>مهم للسلامة:</strong> زر التوليد يعمل دائماً، والمعاينة اختيارية. الحالة الافتراضية مسودة. النشر يتطلب تأكيداً منفصلاً. الصفحات الموجودة مسبقاً تُتخطّى ولا تُعدَّل أبداً.</p></div>';
 
-		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="" autocomplete="off">';
-		self::section_help(
-			'١) الدول والمدن',
-			'اختر الدول والمدن التي تريد إنشاء صفحات لها. يمكنك تحديد كل مدن دولة بسرعة أو مسح التحديد.'
+		$missing_en = 0;
+		foreach ( $services as $service ) {
+			if ( '' === MaxArt_Locations_Services_Meta::english_name( (int) $service->ID ) ) {
+				++$missing_en;
+			}
+		}
+		printf(
+			'<div class="notice notice-warning"><p>حالة الموقع الآن: <strong>%d</strong> صفحة مولَّدة. الخدمات بلا اسم إنجليزي: <strong>%d</strong> من %d. التوليد بالعربية لا يحتاج الاسم الإنجليزي. زر التوليد مفعّل دائماً، حتى بدون معاينة.</p></div>',
+			(int) MaxArt_Locations_Generator::count_generated(),
+			(int) $missing_en,
+			count( $services )
 		);
+		$step = isset( $_GET['maxart_step'] ) ? sanitize_key( wp_unslash( (string) $_GET['maxart_step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'need_ack' === $step ) {
+			echo '<div class="notice notice-error"><p>لنشر الصفحات يجب تفعيل خانة «أفهم أن هذه الصفحات ستظهر للزوار».</p></div>';
+		} elseif ( 'error' === $step ) {
+			$err = get_transient( MaxArt_Locations_Generator::error_transient_key() );
+			delete_transient( MaxArt_Locations_Generator::error_transient_key() );
+			echo '<div class="notice notice-error"><p>' . esc_html( is_string( $err ) && '' !== $err ? $err : 'تعذّر إكمال الطلب.' ) . '</p></div>';
+		} elseif ( 'bad' === $step ) {
+			echo '<div class="notice notice-error"><p>طلب غير معروف. استخدم زر المعاينة أو زر التوليد.</p></div>';
+		}
+		$attempt = MaxArt_Locations_Generator::last_attempt();
+		if ( is_array( $attempt ) && 'generated' !== ( $attempt['result'] ?? '' ) ) {
+			$when = ! empty( $attempt['time'] ) ? wp_date( 'H:i:s', (int) $attempt['time'] ) : '';
+			$msg  = (string) ( $attempt['message'] ?? '' );
+			if ( 'received' === ( $attempt['result'] ?? '' ) && '' === $msg ) {
+				$msg = 'وصل طلب إلى الخادم ولم يكتمل.';
+			}
+			if ( '' !== $msg ) {
+				echo '<div class="notice notice-warning"><p>آخر طلب توليد وصل للخادم' . ( $when ? ' الساعة ' . esc_html( $when ) : '' ) . ': ' . esc_html( $msg ) . '</p></div>';
+			}
+		}
+		self::render_saved_generator_output();
+
+		$job = get_transient( MaxArt_Locations_Generator::job_transient_key() );
+		if ( is_array( $job ) ) {
+			$done  = (int) ( $job['offset'] ?? 0 );
+			$total = (int) ( $job['total'] ?? 0 );
+			$left  = max( 0, $total - $done );
+			echo '<div class="notice notice-info" id="maxart-job-resume" data-resume="1"><p>التوليد يعمل في الخلفية. يمكنك إغلاق الصفحة والرجوع لاحقاً. تم: <strong>' . (int) $done . '</strong> من <strong>' . (int) $total . '</strong>. المتبقي تقريباً: <strong>' . (int) $left . '</strong>.</p></div>';
+			echo '<form id="maxart-continue-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'maxart_generator_form' );
+			echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
+			echo '<input type="hidden" name="maxart_do" value="continue" />';
+			echo '<p><button type="submit" class="button button-primary">متابعة التوليد</button></p></form>';
+			if ( 'continue' === $step ) {
+				echo '</div>';
+				return;
+			}
+		}
+
+		$saved = get_transient( MaxArt_Locations_Generator::selection_transient_key() );
+		if ( ! is_array( $saved ) ) {
+			$saved = array();
+		}
+		$preview = get_transient( MaxArt_Locations_Generator::preview_transient_key() );
+		$has_preview = is_array( $preview ) && ! empty( $preview['fingerprint'] ) && is_array( $preview['plan'] ?? null );
+		$server_preview = $has_preview ? '1' : '0';
+		$create_count = 0;
+		if ( $has_preview ) {
+			$create_count = count( $preview['plan']['create'] ?? array() );
+			$saved_parents = ! is_array( $saved ) || ! array_key_exists( 'parents', $saved ) || '1' === (string) $saved['parents'];
+			if ( $saved_parents ) {
+				$create_count += count( $preview['plan']['missing_parents'] ?? array() );
+			}
+		}
+		$empty_reason = $has_preview ? (string) ( $preview['plan']['empty_reason'] ?? '' ) : '';
+
+		$preview_fingerprint = $has_preview ? (string) $preview['fingerprint'] : '';
+		$preview_identities  = array();
+		if ( $has_preview ) {
+			foreach ( (array) ( $preview['plan']['create'] ?? array() ) as $row ) {
+				if ( is_array( $row ) && ! empty( $row['identity'] ) ) {
+					$preview_identities[] = (string) $row['identity'];
+				}
+			}
+			if ( $saved_parents ) {
+				foreach ( (array) ( $preview['plan']['missing_parents'] ?? array() ) as $row ) {
+					if ( is_array( $row ) && ! empty( $row['identity'] ) ) {
+						$preview_identities[] = (string) $row['identity'];
+					}
+				}
+			}
+		}
+
+		echo '<form id="maxart-generator-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" autocomplete="off" data-server-preview="' . esc_attr( $server_preview ) . '" data-create-count="' . esc_attr( (string) $create_count ) . '" data-empty-reason="' . esc_attr( $empty_reason ) . '">';
+		wp_nonce_field( 'maxart_generator_form' );
+		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
+		echo '<input type="hidden" name="maxart_do" id="maxart-do" value="" />';
+		echo '<input type="hidden" name="maxart_preview_fingerprint" id="maxart-preview-fingerprint" value="' . esc_attr( $preview_fingerprint ) . '" />';
+		echo '<input type="hidden" name="maxart_countries" id="maxart-compact-countries" value="" />';
+		echo '<input type="hidden" name="maxart_cities" id="maxart-compact-cities" value="" />';
+		echo '<input type="hidden" name="maxart_services" id="maxart-compact-services" value="" />';
+		echo '<script type="application/json" id="maxart-preview-plan">' . wp_json_encode( array( 'fingerprint' => $preview_fingerprint, 'identities' => array_values( array_unique( $preview_identities ) ) ) ) . '</script>';
+		self::section_help(
+			'١) الدول والمناطق والمدن والأحياء',
+			'لكل موقع صفحة مستقلة: الدولة، المنطقة، المحافظة، المدينة، الحي. تحديد الحي يكفي، ودولته تُضاف تلقائياً. ابحث باسم الحي أو المنطقة. «تحديد كل المواقع» يجهّز كل الأماكن داخل الدولة.'
+		);
+		echo '<p><input type="search" id="maxart-place-search" placeholder="بحث في المناطق والمدن والأحياء…" autocomplete="off" /></p>';
 		echo '<div class="maxart-tree">';
+		$saved_cities = array_map( 'intval', (array) ( $saved['cities'] ?? array() ) );
 		foreach ( $countries as $country ) {
 			$cid = (int) $country->term_id;
-			printf( '<fieldset class="maxart-country"><legend><label><input type="checkbox" class="maxart-country-toggle" data-country="%d" name="countries[]" value="%d" /> %s <code>%s</code></label></legend>', $cid, $cid, esc_html( $country->name ), esc_html( $country->slug ) );
-			echo '<p><button type="button" class="button maxart-select-cities" data-country="' . esc_attr( (string) $cid ) . '">تحديد كل المدن</button> ';
+			printf( '<fieldset class="maxart-country"><legend><label><input type="checkbox" class="maxart-country-toggle" data-country="%d" name="countries[]" value="%d"%s /> %s <code>%s</code></label></legend>', $cid, $cid, checked( in_array( $cid, array_map( 'intval', (array) ( $saved['countries'] ?? array() ) ), true ), true, false ), esc_html( $country->name ), esc_html( $country->slug ) );
+			echo '<input type="hidden" class="maxart-all-places" name="all_places[]" value="' . esc_attr( (string) $cid ) . '" disabled />';
+			echo '<p><button type="button" class="button maxart-select-cities" data-country="' . esc_attr( (string) $cid ) . '">تحديد كل المواقع</button> ';
 			echo '<button type="button" class="button maxart-clear-cities" data-country="' . esc_attr( (string) $cid ) . '">مسح</button></p>';
-			foreach ( MaxArt_Locations_Taxonomy::get_cities( $cid ) as $city ) {
-				printf( '<label class="maxart-city"><input type="checkbox" class="maxart-city-cb" data-country="%d" name="cities[]" value="%d" /> %s <code>%s</code></label> ', $cid, (int) $city->term_id, esc_html( $city->name ), esc_html( $city->slug ) );
-			}
+			self::render_place_tree( $cid, $cid, $saved_cities, 0 );
 			echo '</fieldset>';
 		}
 		echo '</div>';
@@ -322,13 +451,14 @@ final class MaxArt_Locations_Admin {
 			'٢) الخدمات',
 			'اختر الخدمات المراد إنشاء صفحات «خدمة في مدينة» لها. الشارة الحمراء تعني أن الاسم الإنجليزي ناقص — لن تُولَّد نسخة إنجليزية لهذه الخدمة.'
 		);
+		echo '<input type="hidden" id="maxart-all-services" name="all_services" value="1" disabled />';
 		echo '<p><input type="search" id="maxart-service-search" placeholder="بحث في الخدمات…" autocomplete="off" /> <button type="button" class="button" id="maxart-select-services">تحديد الكل</button> <button type="button" class="button maxart-select-kind" data-kind="company">تحديد الشركات</button> <button type="button" class="button maxart-select-kind" data-kind="person">تحديد الحرفيين</button> <button type="button" class="button" id="maxart-clear-services">مسح</button></p><div class="maxart-services">';
 		foreach ( $services as $service ) {
 			$en = MaxArt_Locations_Services_Meta::english_name( (int) $service->ID );
 			$badge = '' === $en ? ' <span class="maxart-bad">الإنجليزية محظورة</span>' : ' <span class="maxart-ok">جاهزة للإنجليزية</span>';
 			$kind  = MaxArt_Locations_Services_Meta::kind( (int) $service->ID );
 			$badge .= 'person' === $kind ? ' <span class="maxart-chip maxart-chip-person">حرفي</span>' : ' <span class="maxart-chip maxart-chip-company">شركة</span>';
-			printf( '<label class="maxart-service" data-kind="%s" data-title="%s"><input type="checkbox" name="services[]" value="%d" /> %s <code>%s</code>%s</label> ', esc_attr( $kind ), esc_attr( strtolower( $service->post_title . ' ' . $service->post_name ) ), (int) $service->ID, esc_html( MaxArt_Locations_Services_Meta::display_name( $service, 'ar' ) ), esc_html( $service->post_name ), $badge );
+			printf( '<label class="maxart-service" data-kind="%s" data-title="%s"><input type="checkbox" name="services[]" value="%d"%s /> %s <code>%s</code>%s</label> ', esc_attr( $kind ), esc_attr( strtolower( $service->post_title . ' ' . $service->post_name ) ), (int) $service->ID, checked( in_array( (int) $service->ID, array_map( 'intval', (array) ( $saved['services'] ?? array() ) ), true ), true, false ), esc_html( MaxArt_Locations_Services_Meta::display_name( $service, 'ar' ) ), esc_html( $service->post_name ), $badge );
 		}
 		echo '</div>';
 
@@ -336,25 +466,128 @@ final class MaxArt_Locations_Admin {
 			'٣) اللغة',
 			'العربية فقط، الإنجليزية فقط، أو الاثنان معاً. الإنجليزية تُحظر تلقائياً لأي خدمة بلا اسم إنجليزي.'
 		);
-		echo '<label><input type="radio" name="lang" value="ar" checked /> العربية</label> <label><input type="radio" name="lang" value="en" /> الإنجليزية</label> <label><input type="radio" name="lang" value="both" /> الاثنان</label>';
+		$saved_lang = isset( $saved['lang'] ) ? (string) $saved['lang'] : 'ar';
+		echo '<label><input type="radio" name="lang" value="ar"' . checked( $saved_lang, 'ar', false ) . ' /> العربية</label> <label><input type="radio" name="lang" value="en"' . checked( $saved_lang, 'en', false ) . ' /> الإنجليزية</label> <label><input type="radio" name="lang" value="both"' . checked( $saved_lang, 'both', false ) . ' /> الاثنان</label>';
 
 		self::section_help(
 			'٤) أنواع الصفحات',
-			'صفحة الدولة: قائمة المدن. صفحة المدينة: قائمة الخدمات. خدمة داخل مدينة: محتوى الخدمة مع زر التواصل.'
+			'صفحة الدولة، وصفحة الموقع لأي منطقة أو محافظة أو مدينة أو حي، وصفحة الخدمة داخل الدولة أو داخل الموقع المحدد.'
 		);
-		echo '<label><input type="checkbox" name="types[]" value="country" checked /> صفحة الدولة</label> <label><input type="checkbox" name="types[]" value="city" checked /> صفحة المدينة</label> <label><input type="checkbox" name="types[]" value="service" checked /> خدمة داخل مدينة</label>';
+		$saved_types = array_key_exists( 'types', $saved ) ? array_map( 'strval', (array) $saved['types'] ) : array( 'country', 'city', 'service' );
+		echo '<label><input type="checkbox" name="types[]" value="country"' . checked( in_array( 'country', $saved_types, true ), true, false ) . ' /> صفحة الدولة</label> <label><input type="checkbox" name="types[]" value="city"' . checked( in_array( 'city', $saved_types, true ), true, false ) . ' /> صفحة الموقع</label> <label><input type="checkbox" name="types[]" value="service"' . checked( in_array( 'service', $saved_types, true ), true, false ) . ' /> صفحة خدمة</label>';
 
 		self::section_help(
 			'٥) حالة الصفحات',
 			'المسودة آمنة للتجربة. المنشور يظهر للزوار ومحركات البحث — يتطلب خانة التأكيد أدناه.'
 		);
-		echo '<label><input type="radio" name="status" value="draft" checked /> مسودة (افتراضي)</label> <label><input type="radio" name="status" value="publish" /> منشورة</label>';
-		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack" hidden><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
-		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1" checked /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
-		echo '<p class="submit"><button type="button" class="button button-primary" id="maxart-run-preview">معاينة (قراءة فقط)</button> <button type="button" class="button button-secondary" id="maxart-run-generate" disabled>توليد</button></p>';
-		echo '<p id="maxart-generate-hint" class="description">زر التوليد يبقى معطّلاً حتى تطابق المعاينة التحديد الحالي.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد بعد. إن بقيت هذه الرسالة فحدّث الصفحة (Ctrl+F5) أو افتح «التشخيص ← فحص AJAX».</p></form>';
+		$saved_status  = isset( $saved['status'] ) ? (string) $saved['status'] : 'draft';
+		$saved_parents = ! array_key_exists( 'parents', $saved ) || '1' === (string) $saved['parents'];
+		echo '<label><input type="radio" name="status" value="draft"' . checked( $saved_status, 'draft', false ) . ' /> مسودة (افتراضي)</label> <label><input type="radio" name="status" value="publish"' . checked( $saved_status, 'publish', false ) . ' /> منشورة</label>';
+		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack"><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
+		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
+		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button> <button type="button" class="button" id="maxart-generate-all">توليد كل الصفحات</button></p>';
+		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
+		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، أو اضغط «توليد كل الصفحات». التوليد يستمر في الخلفية حتى لو أغلقت الصفحة، والصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<form id="maxart-generate-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'maxart_generator_form' );
+		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
+		echo '<input type="hidden" name="maxart_do" value="generate" />';
+		echo '<input type="hidden" name="maxart_preview_fingerprint" id="maxart-generate-fingerprint" value="' . esc_attr( $preview_fingerprint ) . '" />';
+		echo '<input type="hidden" name="status" id="maxart-generate-status-field" value="draft" />';
+		echo '<input type="hidden" name="publish_ack" id="maxart-generate-ack-field" value="" />';
+		echo '<input type="hidden" name="create_missing_parents" id="maxart-generate-parents-field" value="1" />';
+		echo '<div id="maxart-generate-confirm" class="maxart-generate-confirm" hidden><p id="maxart-generate-confirm-text"></p><p><button type="button" class="button button-primary" id="maxart-confirm-generate">تأكيد التوليد</button> <button type="button" class="button" id="maxart-cancel-generate">إلغاء</button></p></div>';
+		echo '</form>';
 		echo '<div id="maxart-progress" class="maxart-progress" hidden><div class="maxart-progress-bar"><span></span></div><p class="maxart-progress-text"></p></div>';
 		echo '<div id="maxart-preview-out" class="maxart-preview" aria-live="polite"></div></div>';
+	}
+
+	private static function render_saved_generator_output(): void {
+		$step = isset( $_GET['maxart_step'] ) ? sanitize_key( wp_unslash( (string) $_GET['maxart_step'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$stored_preview = get_transient( MaxArt_Locations_Generator::preview_transient_key() );
+		if ( 'generated' !== $step && is_array( $stored_preview ) && isset( $stored_preview['plan'] ) && is_array( $stored_preview['plan'] ) ) {
+			$stored = $stored_preview;
+			$plan = $stored['plan'];
+			echo '<div class="maxart-preview"><p><strong>المعاينة للقراءة فقط — لا تُنشئ أي صفحات.</strong></p>';
+			$selection = is_array( $plan['selection'] ?? null ) ? $plan['selection'] : array();
+			printf(
+				'<p>الاختيار الذي وصل: دول %d · مدن %d · خدمات %d · اللغة %s</p>',
+				(int) ( $selection['countries'] ?? 0 ),
+				(int) ( $selection['cities'] ?? 0 ),
+				(int) ( $selection['services'] ?? 0 ),
+				esc_html( (string) ( $selection['lang'] ?? 'ar' ) )
+			);
+			if ( ! empty( $plan['empty_reason'] ) ) {
+				echo '<div class="notice notice-error"><p>' . esc_html( (string) $plan['empty_reason'] ) . '</p></div>';
+			}
+			$totals = is_array( $plan['totals'] ?? null ) ? $plan['totals'] : array();
+			printf( '<p>صفحات الموقع الحالية: %d · سيتم إنشاؤها: %d · تخطّي: %d · محظورة: %d · تعارضات: %d</p>', (int) ( $stored['pages'] ?? 0 ), (int) ( $totals['create'] ?? count( $plan['create'] ) ), (int) ( $totals['skip'] ?? count( $plan['skip'] ) ), (int) ( $totals['blocked'] ?? count( $plan['blocked'] ) ), (int) ( $totals['conflicts'] ?? count( $plan['conflicts'] ) ) );
+			if ( ! empty( $plan['truncated'] ) ) {
+				echo '<p>القائمة طويلة، لذلك تظهر أول 40 صفحة فقط. التوليد ينشئ كل الصفحات المحددة على دفعات.</p>';
+			}
+			self::render_plan_table( 'سيتم إنشاؤها', $plan['create'], array( 'type', 'lang', 'title', 'url' ) );
+			self::render_plan_table( 'تخطّي', $plan['skip'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'محظورة', $plan['blocked'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'تعارضات', $plan['conflicts'], array( 'type', 'lang', 'url', 'reason' ) );
+			self::render_plan_table( 'صفحات أب ناقصة', $plan['missing_parents'] ?? array(), array( 'type', 'lang', 'url', 'reason' ) );
+			echo '<p>بعد مراجعة القائمة اضغط <strong>توليد</strong> ثم <strong>تأكيد التوليد</strong>. الصفحات تُنشأ كمسودة ما لم تختر منشورة.</p></div>';
+		}
+		$report = get_transient( MaxArt_Locations_Generator::report_transient_key() );
+		if ( 'generated' === $step || ( is_array( $report ) && ! get_transient( MaxArt_Locations_Generator::job_transient_key() ) ) ) {
+			$report = get_transient( MaxArt_Locations_Generator::report_transient_key() );
+			if ( is_array( $report ) ) {
+				echo '<div class="maxart-preview"><h2>تقرير التوليد</h2>';
+				if ( ! empty( $report['empty'] ) ) {
+					echo '<p>' . esc_html( ! empty( $report['reason'] ) ? (string) $report['reason'] : 'لا توجد صفحات جديدة للإنشاء. راجع التحديد أو أقسام التخطّي والمحظور والتعارض.' ) . '</p>';
+				}
+				$counts = is_array( $report['counts'] ?? null ) ? $report['counts'] : array();
+				printf(
+					'<p>تم إنشاؤها: %d · تم تخطّيها: %d · فشلت: %d</p>',
+					(int) ( $counts['created'] ?? count( $report['created'] ?? array() ) ),
+					(int) ( $counts['skipped'] ?? count( $report['skipped'] ?? array() ) ),
+					(int) ( $counts['failed'] ?? count( $report['failed'] ?? array() ) )
+				);
+				self::render_plan_table( 'تم إنشاؤها', $report['created'] ?? array(), array( 'title', 'view', 'identity' ) );
+				self::render_plan_table( 'تم تخطّيها', $report['skipped'] ?? array(), array( 'identity', 'reason' ) );
+				self::render_plan_table( 'فشلت', $report['failed'] ?? array(), array( 'identity', 'reason' ) );
+				echo '</div>';
+				delete_transient( MaxArt_Locations_Generator::report_transient_key() );
+			}
+		}
+	}
+
+	/**
+	 * @param list<array<string,mixed>> $rows
+	 * @param list<string> $fields
+	 */
+	private static function render_plan_table( string $title, array $rows, array $fields ): void {
+		printf( '<h3>%s (%d)</h3>', esc_html( $title ), count( $rows ) );
+		if ( ! $rows ) {
+			echo '<p>لا شيء.</p>';
+			return;
+		}
+		$labels = array(
+			'type'     => 'النوع',
+			'lang'     => 'اللغة',
+			'title'    => 'العنوان',
+			'url'      => 'الرابط',
+			'reason'   => 'السبب',
+			'identity' => 'المعرّف',
+			'view'     => 'عرض',
+		);
+		echo '<div class="maxart-table-scroll"><table class="widefat striped"><thead><tr>';
+		foreach ( $fields as $field ) {
+			printf( '<th>%s</th>', esc_html( $labels[ $field ] ?? $field ) );
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			echo '<tr>';
+			foreach ( $fields as $field ) {
+				printf( '<td>%s</td>', esc_html( (string) ( $row[ $field ] ?? '' ) ) );
+			}
+			echo '</tr>';
+		}
+		echo '</tbody></table></div>';
 	}
 
 	public static function render_generated(): void {
@@ -453,10 +686,10 @@ final class MaxArt_Locations_Admin {
 
 		self::section_help(
 			'تقسيم الخدمات: شركات وحرفيون',
-			'الخدمات المصنّفة «شركة» يُضاف قبل اسمها الكلمة أدناه (مثل: شركة تنظيف). الخدمات المصنّفة «شخص / حرفي» تبقى بلا إضافة (نجار، سباك…). التصنيف التلقائي يقرأ كلمات الحرفيين من القائمة. يمكنك تغيير تصنيف أي خدمة من صفحة «الخدمات».'
+			'عنوان الصفحة يستخدم اسم الخدمة كما هو، بدون كلمة شركة. الخدمات المصنّفة «شخص / حرفي» تستخدم قالب الحرفي. التصنيف التلقائي يقرأ كلمات الحرفيين من القائمة. يمكنك تغيير تصنيف أي خدمة من صفحة «الخدمات».'
 		);
-		self::field_text( 'company_prefix_ar', 'كلمة تُضاف قبل اسم الخدمة (عربي)', (string) $opt['company_prefix_ar'], 'الافتراضي: شركة' );
-		self::field_text( 'company_suffix_en', 'كلمة تُضاف بعد اسم الخدمة (إنجليزي)', (string) $opt['company_suffix_en'], 'الافتراضي: Company — مثال: Cleaning Company' );
+		self::field_text( 'company_prefix_ar', 'بادئة اختيارية لاسم الخدمة (عربي)', (string) $opt['company_prefix_ar'], 'اتركها فارغة. لا تُضاف كلمة شركة تلقائياً.' );
+		self::field_text( 'company_suffix_en', 'لاحقة اختيارية لاسم الخدمة (إنجليزي)', (string) $opt['company_suffix_en'], 'اتركها فارغة حتى لا تُضاف Company.' );
 		self::field_textarea( 'person_keywords_ar', 'كلمات الحرفيين للتصنيف التلقائي (كلمة في كل سطر)', (string) $opt['person_keywords_ar'], 'إذا احتوى عنوان الخدمة على إحدى هذه الكلمات تُعدّ حرفياً (بدون كلمة شركة).' );
 
 		self::section_help(
@@ -680,12 +913,12 @@ final class MaxArt_Locations_Admin {
 		if ( MaxArt_Locations_Taxonomy::dependent_page_count( $term_id ) > 0 ) {
 			self::redirect_msg( 'maxart-locations-countries', 'تعذّر الحذف: توجد صفحات مولَّدة تعتمد على هذه الدولة.', true );
 		}
-		foreach ( MaxArt_Locations_Taxonomy::get_cities( $term_id ) as $city ) {
+		foreach ( MaxArt_Locations_Taxonomy::get_descendants( $term_id ) as $city ) {
 			if ( MaxArt_Locations_Taxonomy::dependent_page_count( (int) $city->term_id ) > 0 ) {
-				self::redirect_msg( 'maxart-locations-countries', 'تعذّر الحذف: إحدى المدن لديها صفحات مولَّدة.', true );
+				self::redirect_msg( 'maxart-locations-countries', 'تعذّر الحذف: أحد المواقع لديها صفحات مولَّدة.', true );
 			}
 		}
-		foreach ( MaxArt_Locations_Taxonomy::get_cities( $term_id ) as $city ) {
+		foreach ( array_reverse( MaxArt_Locations_Taxonomy::get_descendants( $term_id ) ) as $city ) {
 			wp_delete_term( (int) $city->term_id, MaxArt_Locations_Taxonomy::TAXONOMY );
 		}
 		wp_delete_term( $term_id, MaxArt_Locations_Taxonomy::TAXONOMY );
@@ -707,8 +940,8 @@ final class MaxArt_Locations_Admin {
 			$status = 'active';
 		}
 		$country = get_term( $country_id, MaxArt_Locations_Taxonomy::TAXONOMY );
-		if ( ! $country instanceof WP_Term || (int) $country->parent !== 0 ) {
-			self::redirect_msg( 'maxart-locations-cities', 'يجب اختيار دولة أب صحيحة.', true );
+		if ( ! $country instanceof WP_Term ) {
+			self::redirect_msg( 'maxart-locations-cities', 'يجب اختيار موقع أب صحيح.', true );
 		}
 		$valid = MaxArt_Locations_Slug::validate( $slug, 'city', $term_id );
 		if ( is_wp_error( $valid ) ) {

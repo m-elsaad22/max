@@ -58,7 +58,7 @@ final class MaxArt_Locations_Services_Meta {
 		foreach ( self::kind_options() as $value => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $value ), selected( $kind_setting, $value, false ), esc_html( $label ) );
 		}
-		echo '</select><br /><span class="description">«شركة»: يُضاف قبل اسم الخدمة كلمة شركة (مثل: شركة تنظيف). «شخص/حرفي»: بدون كلمة شركة (مثل: نجار، سباك). «تلقائي»: تُحدَّد من الاسم حسب قائمة الكلمات في الإعدادات.</span></p>';
+		echo '</select><br /><span class="description">الاسم الظاهر يبقى كما هو، بلا كلمة شركة. الاستقدام يظهر كمكتب، والحدادة والنجارة كورشة، والتصنيع كمصنع عند الحاجة. «شخص/حرفي» و«شركة» يحددان قالب المحتوى فقط.</span></p>';
 		echo '<p><label for="maxart_service_status"><strong>حالة الخدمة في ماكس آرت</strong></label><br />';
 		echo '<select id="maxart_service_status" name="maxart_service_status">';
 		foreach ( array( 'active' => 'نشط', 'inactive' => 'غير نشط' ) as $value => $label ) {
@@ -144,8 +144,8 @@ final class MaxArt_Locations_Services_Meta {
 	public static function kind_options(): array {
 		return array(
 			'auto'    => 'تلقائي (حسب الاسم)',
-			'company' => 'شركة (يُضاف: شركة …)',
-			'person'  => 'شخص / حرفي (بدون كلمة شركة)',
+			'company' => 'خدمة عامة (بدون كلمة شركة)',
+			'person'  => 'شخص / حرفي',
 		);
 	}
 
@@ -179,7 +179,7 @@ final class MaxArt_Locations_Services_Meta {
 		return false;
 	}
 
-	/** Service name as shown on generated pages (company gets prefix/suffix). */
+	/** Service name as shown on generated pages. The word شركة is not added. */
 	public static function display_name( WP_Post $service, string $lang ): string {
 		$id   = (int) $service->ID;
 		$base = $service->post_title;
@@ -189,20 +189,9 @@ final class MaxArt_Locations_Services_Meta {
 				$base = $en;
 			}
 		}
-		if ( 'company' !== self::kind( $id ) ) {
-			return $base;
+		if ( str_starts_with( $base, 'شركة ' ) ) {
+			$base = trim( mb_substr( $base, mb_strlen( 'شركة ' ) ) );
 		}
-		if ( 'en' === $lang ) {
-			$suffix = trim( (string) MaxArt_Locations_Settings::get( 'company_suffix_en', 'Company' ) );
-			if ( '' === $suffix || false !== stripos( $base, $suffix ) ) {
-				return $base;
-			}
-			return $base . ' ' . $suffix;
-		}
-		$prefix = trim( (string) MaxArt_Locations_Settings::get( 'company_prefix_ar', 'شركة' ) );
-		if ( '' === $prefix || str_starts_with( $base, $prefix ) ) {
-			return $base;
-		}
-		return $prefix . ' ' . $base;
+		return $base;
 	}
 }
