@@ -2,9 +2,13 @@
 Contributors: maxart
 Requires at least: 6.0
 Requires PHP: 8.0
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 
 Manual country/city/service page generator for max-art-ae.com.
+
+== 1.1.5 ==
+* Generation continues automatically in timed batches and resumes from a saved cursor
+* A Generate all pages button selects every location and service
 
 == 1.1.4 ==
 * Generate no longer builds the full page plan in one request, so a large selection does not crash the dashboard

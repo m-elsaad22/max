@@ -102,9 +102,13 @@ final class MaxArt_Locations_Country_Home {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( get_transient( 'maxart_country_homes_ready' ) ) {
+			return;
+		}
 		foreach ( self::countries() as $country ) {
 			self::ensure_page( $country );
 		}
+		set_transient( 'maxart_country_homes_ready', 1, 6 * HOUR_IN_SECONDS );
 	}
 
 	/** @param array<string,mixed> $country */

@@ -370,15 +370,20 @@ final class MaxArt_Locations_Admin {
 		self::render_saved_generator_output();
 
 		$job = get_transient( MaxArt_Locations_Generator::job_transient_key() );
-		if ( 'continue' === $step && is_array( $job ) ) {
-			$left = isset( $job['items'] ) && is_array( $job['items'] ) ? count( $job['items'] ) : 0;
-			echo '<div class="notice notice-info"><p>التوليد جارٍ على دفعات حتى لا ينقطع الطلب. المتبقي: <strong>' . (int) $left . '</strong> صفحة.</p></div>';
+		if ( is_array( $job ) ) {
+			$done  = (int) ( $job['offset'] ?? 0 );
+			$total = (int) ( $job['total'] ?? 0 );
+			$left  = max( 0, $total - $done );
+			echo '<div class="notice notice-info" id="maxart-job-resume" data-resume="1"><p>التوليد مستمر ولن يتوقف عند إغلاق هذه الرسالة. تم: <strong>' . (int) $done . '</strong> من <strong>' . (int) $total . '</strong>. المتبقي تقريباً: <strong>' . (int) $left . '</strong>.</p></div>';
 			echo '<form id="maxart-continue-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'maxart_generator_form' );
 			echo '<input type="hidden" name="action" value="maxart_generator_submit" />';
 			echo '<input type="hidden" name="maxart_do" value="continue" />';
-			echo '<p><button type="submit" class="button button-primary">متابعة التوليد</button></p></form></div>';
-			return;
+			echo '<p><button type="submit" class="button button-primary">متابعة التوليد</button></p></form>';
+			if ( 'continue' === $step ) {
+				echo '</div>';
+				return;
+			}
 		}
 
 		$saved = get_transient( MaxArt_Locations_Generator::selection_transient_key() );
@@ -480,9 +485,9 @@ final class MaxArt_Locations_Admin {
 		echo '<label><input type="radio" name="status" value="draft"' . checked( $saved_status, 'draft', false ) . ' /> مسودة (افتراضي)</label> <label><input type="radio" name="status" value="publish"' . checked( $saved_status, 'publish', false ) . ' /> منشورة</label>';
 		echo '<p id="maxart-publish-ack-wrap" class="maxart-publish-ack"><label><input type="checkbox" name="publish_ack" id="maxart-publish-ack" value="1" autocomplete="off" /> أفهم أن هذه الصفحات ستظهر للزوار مباشرة</label></p>';
 		echo '<p><label><input type="checkbox" name="create_missing_parents" id="maxart-create-parents" value="1"' . checked( $saved_parents, true, false ) . ' /> إنشاء صفحات الأب الناقصة عند التأكيد (مثل صفحة الدولة إن وُجدت خدمة بدونها)</label></p>';
-		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button></p>';
+		echo '<p class="submit"><button type="submit" class="button button-primary" id="maxart-run-preview" name="maxart_do" value="preview">معاينة (قراءة فقط)</button> <button type="submit" class="button button-secondary" id="maxart-run-generate" name="maxart_do" value="generate">توليد</button> <button type="button" class="button" id="maxart-generate-all">توليد كل الصفحات</button></p>';
 		echo '<p id="maxart-generate-status" class="description" role="status"></p>';
-		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، حتى بدون معاينة. الصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
+		echo '<p id="maxart-generate-hint" class="description">زر التوليد مفعّل دائماً. اختر المدن والخدمات ثم اضغط توليد، أو اضغط «توليد كل الصفحات». التوليد يستمر تلقائياً حتى ينتهي، والصفحات تُنشأ كمسودة.</p><p id="maxart-js-status" class="description maxart-bad">⚠ لم يُحمَّل سكربت المولّد. المعاينة والتوليد ما زالا يعملان عبر أزرار النموذج. حدّث الصفحة إن أردت شريط التقدّم.</p></form>';
 		echo '<form id="maxart-generate-form" class="maxart-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'maxart_generator_form' );
 		echo '<input type="hidden" name="action" value="maxart_generator_submit" />';

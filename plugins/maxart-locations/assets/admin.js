@@ -247,6 +247,51 @@
     next();
   }
 
+  function runAjaxJob(resume) {
+    hideGenerateConfirm();
+    var form = collectForm();
+    var payload = {
+      action: 'maxart_generate_run',
+      nonce: MaxArtLocationsAdmin.generateNonce,
+      resume: resume ? '1' : '',
+      status: form.status,
+      publish_ack: form.publish_ack,
+      create_missing_parents: form.create_missing_parents,
+      lang: form.lang,
+      types: form.types,
+      maxart_countries: (form.countries || []).join(','),
+      maxart_cities: (form.cities || []).join(','),
+      maxart_services: (form.services || []).join(','),
+      all_places: $('.maxart-all-places').filter(function () { return !this.disabled; }).map(function () { return this.value; }).get(),
+      all_services: $('#maxart-all-services').prop('disabled') ? '' : '1'
+    };
+    function tick() {
+      post(payload).done(function (resp) {
+        if (!resp || !resp.success) {
+          setGenerateStatus(respMessage(resp, 'تعذّر متابعة التوليد.') + ' سيتم الإكمال عبر النموذج.', true);
+          if (!resume) submitNative('generate');
+          return;
+        }
+        var counts = resp.data.counts || {};
+        var offset = resp.data.offset || 0;
+        var total = resp.data.total || 0;
+        setGenerateStatus('جاري التوليد… ' + offset + '/' + total + ' · تم إنشاؤها: ' + (counts.created || 0) + ' · فشلت: ' + (counts.failed || 0), false);
+        if (resp.data.done) {
+          showGenerateReport(resp.data.results || { created: [], skipped: [], failed: [] });
+          $('#maxart-job-resume').remove();
+          $('#maxart-continue-form').remove();
+          return;
+        }
+        payload.resume = '1';
+        tick();
+      }).fail(function (err) {
+        setGenerateStatus('انقطع الاتصال. حدّث الصفحة وسيُستأنف التوليد. ' + errDetail(err), true);
+      });
+    }
+    setGenerateStatus(resume ? 'استئناف التوليد…' : 'جاري التوليد…', false);
+    tick();
+  }
+
   function requestGenerate() {
     hideGenerateConfirm();
     var form = collectForm();
@@ -409,8 +454,22 @@
       });
       $('#maxart-confirm-generate').on('click', function () {
         setGenerateStatus('جاري التوليد…', false);
-        submitNative('generate');
+        runAjaxJob(false);
       });
+      $('#maxart-generate-all').on('click', function () {
+        $('.maxart-country-toggle').prop('checked', true);
+        $('.maxart-city-cb').prop('checked', true);
+        $('.maxart-all-places').prop('disabled', false);
+        $('input[name="services[]"]').prop('checked', true);
+        $('#maxart-all-services').prop('disabled', false);
+        $('input[name="types[]"]').prop('checked', true);
+        $('input[name="status"][value="draft"]').prop('checked', true);
+        syncPublishAckVisibility();
+        requestGenerate();
+      });
+      if ($('#maxart-job-resume').length) {
+        runAjaxJob(true);
+      }
       $('#maxart-cancel-generate').on('click', function () {
         hideGenerateConfirm();
         setGenerateStatus('أُلغي التوليد. لم تُنشأ صفحات.', true);
@@ -471,11 +530,8 @@
       });
     }
 
-    if ($('#maxart-continue-form').length) {
-      window.setTimeout(function () {
-        var cont = document.getElementById('maxart-continue-form');
-        if (cont) cont.submit();
-      }, 400);
+    if ($('#maxart-continue-form').length && !$('#maxart-generator-form').length) {
+      runAjaxJob(true);
     }
 
     $('#maxart-run-ping').on('click', function () {
